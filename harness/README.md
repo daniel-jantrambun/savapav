@@ -14,6 +14,10 @@ HARNESS_SKIP="agent-authorship" harness/check.sh
 En CI : job `harness` du workflow `test-build-deploy.yml` (toutes les règles sauf `agent-authorship`, qui a son
 propre workflow : c'est le check requis du ruleset de `main`).
 
+Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook.sh](claude-stop-hook.sh)) lance
+`check.sh` à la fin de chaque tâche. En cas d'échec, Claude reçoit le détail et continue pour corriger ; s'il
+échoue encore après cette relance, le hook prévient sans bloquer de nouveau (pas de boucle).
+
 | Règle | Vérifie | Outil | Pourquoi |
 |---|---|---|---|
 | [agent-authorship](rules/agent-authorship/) | Les commits qui touchent du code portent `Co-Authored-By: Claude` | script git | [ADR 0014](../docs/decisions/0014-code-ecrit-par-les-agents.md) |
