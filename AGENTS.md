@@ -9,6 +9,9 @@ corriger le harnais ([harness/](harness/README.md), docs, tests), pas seulement 
 
 ## Commandes
 
+**Avant toute modification** : créer un worktree avec `harness/worktree.sh <branche>` et y travailler (Claude Code :
+`EnterWorktree` avec son `path`). Le dépôt principal reste sur `main`, intact ([worktree](harness/rules/worktree/README.md)).
+
 Backend dans `apps/api/`, front dans `apps/web/`. Depuis la racine (sinon `data/` n'est pas trouvé) :
 
 ```bash

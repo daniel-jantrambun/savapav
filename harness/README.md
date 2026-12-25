@@ -16,7 +16,8 @@ propre workflow : c'est le check requis du ruleset de `main`).
 
 Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook.sh](claude-stop-hook.sh)) lance
 `check.sh` à la fin de chaque tâche. En cas d'échec, Claude reçoit le détail et continue pour corriger ; s'il
-échoue encore après cette relance, le hook prévient sans bloquer de nouveau (pas de boucle).
+échoue encore après cette relance, le hook prévient sans bloquer de nouveau (pas de boucle). Un hook `PreToolUse`
+([claude-edit-hook.sh](claude-edit-hook.sh)) refuse d'écrire dans le dépôt principal.
 
 | Règle | Vérifie | Outil | Pourquoi |
 |---|---|---|---|
@@ -25,6 +26,7 @@ Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook
 | [deps-age](rules/deps-age/) | Pas de dépendance publiée depuis moins de 10 jours (npm, PyPI) | script Python | [ADR 0018](../docs/decisions/0018-age-minimal-dependances.md) |
 | [function-size](rules/function-size/) | 50 lignes au plus par fonction, et complexité limitée ; baseline qui rétrécit | ruff, Biome, script Python | [ADR 0019](../docs/decisions/0019-taille-des-fonctions.md) |
 | [web-structure](rules/web-structure/) | Front découpé en `app/`, `domains/`, `shared/`, et sens des imports | dependency-cruiser, script Python | [ADR 0020](../docs/decisions/0020-front-par-domaines.md) |
+| [worktree](rules/worktree/) | Chaque tâche dans un worktree, dépôt principal intact (poste de travail seulement) | script git | [ADR 0021](../docs/decisions/0021-un-worktree-par-tache.md) |
 
 ## Ajouter une règle
 

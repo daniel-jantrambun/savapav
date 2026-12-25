@@ -11,7 +11,13 @@ set -uo pipefail
 input=$(cat)
 already_blocked=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null || echo false)
 
+# Le dossier où Claude travaille (son worktree), et non CLAUDE_PROJECT_DIR, qui peut rester le dépôt principal.
 root=${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null || true)
+worktree=$(git -C "${cwd:-$root}" rev-parse --show-toplevel 2>/dev/null || true)
+if [ -x "$worktree/harness/check.sh" ]; then
+  root=$worktree
+fi
 output=$("$root/harness/check.sh" 2>&1)
 status=$?
 
