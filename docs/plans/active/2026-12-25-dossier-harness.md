@@ -1,6 +1,6 @@
 # Dossier `harness/` : les règles du dépôt, exécutables
 
-- **Statut** : à valider (voir « Décisions à prendre »)
+- **Statut** : validé, décisions prises le 2026-12-25 dans la PR n°6 (voir « Décisions »)
 - **Demande** : un dossier `harness/` qui définit les règles du dépôt : pas de dépendance publiée depuis moins de
   10 jours, taille maximale des fonctions, découpage de `apps/web/src/` en dossiers (`domains`, …).
 
@@ -84,19 +84,26 @@ Une PR par étape, dans cet ordre. Chaque étape ajoute son ADR et met à jour `
 - **Fini quand** : une PR qui ajoute une version publiée la veille échoue avec un message clair. Test à faire
   sur une branche jetable.
 
-### 3. Taille maximale des fonctions
+### 3. Taille et complexité maximales des fonctions
 
-- **Mesure** :
+Deux limites, cumulées (décision 1) :
+
+- **Lignes** : 50 lignes de corps de fonction.
   - TypeScript : Biome `noExcessiveLinesPerFunction` ;
   - Python : `harness/rules/function-size/check.py` (via `ast`, même façon de compter : le corps de la fonction).
-- **Baseline** : `harness/rules/function-size/baseline.toml` liste les 25 dépassements actuels (fichier,
-  fonction, taille). Le script échoue si :
-  - une fonction hors baseline dépasse la limite ;
-  - une fonction de la baseline grossit ;
+- **Complexité** : les seuils par défaut des outils, à confirmer en mesurant.
+  - TypeScript : Biome `noExcessiveCognitiveComplexity` ;
+  - Python : ruff `C901`. Aujourd'hui, 6 fonctions dépassent 10 : `create_app`, `cli.main`, `best_efforts`,
+    `_session`, `_assign_days`, `build_block`.
+- **Baseline** : `harness/rules/function-size/baseline.toml` liste les dépassements actuels des deux limites
+  (fichier, fonction, mesure, valeur). Le script échoue si :
+  - une fonction hors baseline dépasse une limite ;
+  - une fonction de la baseline grossit (lignes) ou se complique (complexité) ;
   - une fonction de la baseline est repassée sous la limite sans être retirée de la liste (pour que la baseline
     rétrécisse vraiment).
 - **Message d'échec** : découper la fonction ; pour `create_app`, sortir les routes en `APIRouter` par domaine.
-- **Fini quand** : la CI échoue sur une nouvelle fonction de 60 lignes et passe sur le code actuel.
+- **Fini quand** : la CI échoue sur une nouvelle fonction de 60 lignes, et sur une nouvelle fonction trop
+  complexe, et passe sur le code actuel.
 - **Suite, hors de ce plan** : vider la baseline, une PR par fonction ou par fichier, en commençant par
   `create_app` et `cli.main`.
 
@@ -126,18 +133,15 @@ src/
 - Les tests suivent leur fichier (`format.test.ts`) ; `conventions.test.ts` va dans `shared/` ou `app/`.
 - **Fini quand** : lint, tests et build verts, dependency-cruiser vert, l'image sert toutes les pages.
 
-## Décisions à prendre
+## Décisions
 
-1. **Mesure de la taille des fonctions** : en lignes (proposé : 50, la valeur par défaut de Biome), ou en
-   nombre d'instructions et en complexité (ruff `PLR0915` / `C901`, Biome `noExcessiveCognitiveComplexity`) ?
-   La mesure en lignes est la plus simple à comprendre ; la complexité vise mieux le vrai problème. Les deux
-   peuvent se cumuler.
-2. **Domaines du front** : la liste ci-dessus convient-elle ? En particulier : `performance` séparé
-   d'`activities`, ou dedans ?
-3. **Imports entre domaines** : autorisés par `index.ts` (proposé), ou interdits (et alors la page Activités
-   remonte dans `app/` pour assembler les domaines) ?
-4. **Passer le backend à uv** (étape 2) : d'accord pour remplacer `pip install -e` par uv dans le Dockerfile,
-   la CI et les commandes d'AGENTS.md ?
+Prises le 2026-12-25 dans la PR n°6.
+
+1. **Taille des fonctions** : en lignes **et** en complexité, les deux limites cumulées (étape 3).
+2. **Domaines du front** : la liste proposée ; `performance` reste séparé d'`activities`.
+3. **Imports entre domaines** : uniquement par l'`index.ts` de chaque domaine.
+4. **uv** : le backend passe à uv (étape 2), qui remplace `pip install -e` dans le Dockerfile, la CI et les
+   commandes d'AGENTS.md.
 
 ## Risques
 
