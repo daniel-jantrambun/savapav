@@ -22,4 +22,4 @@ du front). Les agents doivent savoir où elles sont, et comment corriger quand l
 ## Conséquences
 
 - Ajouter une règle : un dossier, une ligne dans l'index, un ADR. Le message d'échec dit comment corriger.
-- Plan de mise en place : `docs/plans/active/2026-12-25-dossier-harness.md`.
+- Plan de mise en place : `docs/plans/done/2026-12-25-dossier-harness.md`.
