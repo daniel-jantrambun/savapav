@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Vérifie que chaque commit qui touche du code a été écrit par un agent (ADR 0014).
-# Usage : check_agent_authorship.sh <base> <head>
+# Usage : check.sh [<base> <head>] ; sans argument, HARNESS_BASE et HARNESS_HEAD (posés par harness/check.sh).
 # Un commit passe s'il porte une ligne « Co-Authored-By: Claude », ou s'il ne touche que les chemins
 # réservés aux humains. Les commits faits par GitHub (merge ou squash d'une PR déjà vérifiée) sont ignorés.
 set -euo pipefail
 
-base=$1
-head=$2
+base=${1:-${HARNESS_BASE:-}}
+head=${2:-${HARNESS_HEAD:-HEAD}}
+if [ -z "$base" ]; then
+  echo "Pas de base de comparaison (HARNESS_BASE vide, origin/main introuvable) : rien à vérifier."
+  exit 0
+fi
 
 # Chemins que les humains peuvent modifier.
 human_paths='^(docs/decisions/|docs/product/)'

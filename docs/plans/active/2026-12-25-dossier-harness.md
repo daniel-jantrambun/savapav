@@ -1,6 +1,7 @@
 # Dossier `harness/` : les règles du dépôt, exécutables
 
-- **Statut** : validé, décisions prises le 2026-12-25 dans la PR n°6 (voir « Décisions »)
+- **Statut** : validé, décisions prises le 2026-12-25 dans la PR n°6 (voir « Décisions »).
+  Étape 1 : faite (branche `feat/harness-cadre`).
 - **Demande** : un dossier `harness/` qui définit les règles du dépôt : pas de dépendance publiée depuis moins de
   10 jours, taille maximale des fonctions, découpage de `apps/web/src/` en dossiers (`domains`, …).
 
@@ -19,7 +20,7 @@
 ```
 harness/
   README.md              # index : règle → ce qu'elle vérifie, outil, ADR, comment corriger
-  check.sh               # lance toutes les règles ; code de sortie non nul au premier échec signalé
+  check.sh               # lance toutes les règles, même après un échec ; code de sortie non nul si une échoue
   rules/
     agent-authorship/    # script actuel (.github/scripts/check_agent_authorship.sh)
     python-layers/       # contrats lint-imports (sortis de apps/api/pyproject.toml)

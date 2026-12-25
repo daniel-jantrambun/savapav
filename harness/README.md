@@ -1,0 +1,35 @@
+# Harnais : les règles du dépôt
+
+Chaque règle est **exécutable** : elle vit dans `rules/<règle>/` (un `check.sh`, sa config, un `README.md` qui dit
+quoi, pourquoi et comment corriger). Le pourquoi détaillé est dans un ADR de [docs/decisions/](../docs/decisions/).
+Quand une erreur d'agent se répète, la corriger ici (nouvelle règle, message plus clair) plutôt que seulement
+dans le code. Décision : [ADR 0017](../docs/decisions/0017-regles-executables-harness.md).
+
+```bash
+harness/check.sh                      # toutes les règles, depuis la racine
+harness/check.sh python-layers        # une seule
+HARNESS_SKIP="agent-authorship" harness/check.sh
+```
+
+En CI : job `harness` du workflow `test-build-deploy.yml` (toutes les règles sauf `agent-authorship`, qui a son
+propre workflow : c'est le check requis du ruleset de `main`).
+
+Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook.sh](claude-stop-hook.sh)) lance
+`check.sh` à la fin de chaque tâche. En cas d'échec, Claude reçoit le détail et continue pour corriger ; s'il
+échoue encore après cette relance, le hook prévient sans bloquer de nouveau (pas de boucle).
+
+| Règle | Vérifie | Outil | Pourquoi |
+|---|---|---|---|
+| [agent-authorship](rules/agent-authorship/) | Les commits qui touchent du code portent `Co-Authored-By: Claude` | script git | [ADR 0014](../docs/decisions/0014-code-ecrit-par-les-agents.md) |
+| [python-layers](rules/python-layers/) | Couches du backend, calcul pur, LLM isolé | import-linter | [ADR 0003](../docs/decisions/0003-le-llm-ne-touche-pas-aux-chiffres.md), [ADR 0004](../docs/decisions/0004-calcul-pur-separe-de-la-base.md) |
+
+À venir ([plan](../docs/plans/active/2026-12-25-dossier-harness.md)) : `deps-age`, `function-size`,
+`web-structure`.
+
+## Ajouter une règle
+
+1. `rules/<règle>/check.sh` (exécutable, lancé depuis n'importe où, code de sortie non nul en cas d'échec) ;
+   configurer un outil existant plutôt qu'écrire un script quand c'est possible.
+2. Un message d'échec qui dit **comment corriger** : c'est un agent qui le lit.
+3. `rules/<règle>/README.md`, une ligne dans le tableau ci-dessus, un ADR.
+4. Si le code actuel ne passe pas : une baseline qui ne peut que rétrécir, pas une règle désactivée.

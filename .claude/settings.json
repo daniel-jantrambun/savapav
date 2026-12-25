@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/harness/claude-stop-hook.sh",
+            "timeout": 120,
+            "statusMessage": "Règles du dépôt (harness/check.sh)…"
+          }
+        ]
+      }
+    ]
+  }
+}
