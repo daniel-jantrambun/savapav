@@ -3,12 +3,6 @@
 # lines / complexity : maximum toléré ; absent = la limite normale s'applique.
 
 [[function]]
-file = "apps/api/src/coach/cli.py"
-name = "main"
-lines = 156
-complexity = 26
-
-[[function]]
 file = "apps/api/src/coach/db.py"
 name = "_apply_migrations"
 lines = 57
