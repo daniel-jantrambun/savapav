@@ -20,7 +20,7 @@ exposée sur Internet (le nom de domaine optionnel, voir [Web Station](#portail-
 pointe lui aussi vers le NAS en local ou dans le WireGuard).
 
 Origine : conversation Le Chat « Utilisation de données sportives pour modèles d'AI » (oct. 2026),
-résumée et revue dans [docs/architecture.md](docs/architecture.md).
+découpée en décisions dans [docs/decisions/](docs/decisions/) (architecture : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## État d'avancement (roadmap)
 

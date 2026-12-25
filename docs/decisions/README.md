@@ -1,0 +1,21 @@
+# Décisions (ADR)
+
+Une décision par fichier, numérotée. Une décision acceptée n'est pas modifiée : si elle change, écrire un nouvel
+ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.md](_modele.md).
+
+| N° | Décision | Statut |
+|---|---|---|
+| [0001](0001-hebergement-nas-prive.md) | Hébergement sur le NAS, accès privé uniquement | acceptée |
+| [0002](0002-planificateur-deterministe-sans-chat.md) | Un outil de planification, pas un chat | acceptée |
+| [0003](0003-le-llm-ne-touche-pas-aux-chiffres.md) | Le LLM ne touche jamais aux chiffres | acceptée |
+| [0004](0004-calcul-pur-separe-de-la-base.md) | Calcul pur séparé de la base | acceptée |
+| [0005](0005-llm-3b-local.md) | LLM 3B local, un appel par semaine | acceptée |
+| [0006](0006-sqlite-plutot-que-postgresql.md) | Une seule base SQLite | acceptée |
+| [0007](0007-charge-banister-avant-xgboost.md) | Charge CTL/ATL/TSB avant XGBoost | acceptée |
+| [0008](0008-import-garmin-sans-strava.md) | Import Garmin, Strava exclu | acceptée |
+| [0009](0009-garde-fous-du-plan.md) | Garde-fous du plan | acceptée |
+| [0010](0010-multisport-sans-objectif-chiffre.md) | Multisport sans objectif chiffré | acceptée |
+| [0011](0011-prediction-de-performance.md) | Prédiction : XGBoost seulement s'il fait mieux | acceptée |
+| [0012](0012-multi-utilisateurs.md) | Multi-utilisateurs (famille) | acceptée |
+| [0013](0013-migrations-yoyo.md) | Migrations de schéma avec yoyo | acceptée |
+| [0014](0014-code-ecrit-par-les-agents.md) | Le code est écrit uniquement par les agents | acceptée |

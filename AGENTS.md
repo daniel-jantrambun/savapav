@@ -1,0 +1,44 @@
+# AGENTS.md
+
+Savapav : planificateur d'entraînement personnel (famille), auto-hébergé sur un NAS Synology sans AVX, accès privé
+uniquement. Code, commentaires, messages et docs en français.
+
+Le code est écrit uniquement par les agents ([ADR 0014](docs/decisions/0014-code-ecrit-par-les-agents.md)) :
+chaque commit porte la ligne `Co-Authored-By: Claude …`, sinon la CI refuse la PR. Quand une erreur se répète,
+corriger le harnais (docs, contrats `lint-imports`, tests), pas seulement le code.
+
+## Commandes
+
+```bash
+python3.14 -m venv .venv && .venv/bin/pip install -e '.[dev]'   # macOS : brew install libomp (XGBoost)
+.venv/bin/ruff check src tests && .venv/bin/lint-imports && .venv/bin/pytest
+.venv/bin/pytest tests/test_planner.py -k nom_du_test             # un seul test
+.venv/bin/uvicorn coach.api:app --reload                          # API :8000, docs /api/docs
+cd web && npm install && npm run dev                              # front :5173 (npm, pas pnpm)
+cd web && npm run lint && npm run build
+```
+
+## Règles d'or
+
+1. Le LLM ne touche jamais aux chiffres : son texte va dans `plan_texts`, le plan JSON n'est jamais réécrit.
+2. Aucun plan sans `validate_plan` / `validate_block` ; on ne contourne pas un garde-fou, on le signale.
+3. Toute requête de `service.py` est filtrée par `user_id`.
+4. `api.py` et `cli.py` passent par `service.py` ; les modules de calcul ne touchent ni base, ni config, ni réseau.
+5. Schéma : nouvelle migration yoyo, jamais de modification d'une migration existante.
+6. Tests sur base temporaire (fixtures de `tests/test_api.py`), jamais dans `data/`.
+7. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
+
+## Où chercher
+
+| Besoin | Fichier |
+|---|---|
+| Organisation du code, couches, flux | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Pourquoi un choix a été fait | [docs/decisions/](docs/decisions/) (ADR, index dans le README) |
+| Règles d'une fonctionnalité | [docs/product/](docs/product/) |
+| Conventions du front | [docs/design/](docs/design/) |
+| Tâche longue : écrire puis suivre un plan | [docs/plans/](docs/plans/) |
+| Problèmes connus | [docs/tech-debt.md](docs/tech-debt.md) |
+| Installation, déploiement, observabilité | [README.md](README.md) |
+
+Une nouvelle décision d'architecture, de fonctionnalité ou de design devient un ADR
+([modèle](docs/decisions/_modele.md)), ajouté à l'index.

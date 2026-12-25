@@ -9,6 +9,7 @@ on:
       - "Dockerfile"
       - "web/**"
       - "src/**"
+      - "pyproject.toml"
       - ".github/workflows/test-build-deploy.yml"
   pull_request:
   workflow_dispatch:
@@ -38,6 +39,7 @@ jobs:
         run: |
           pip install -e '.[dev]'
           ruff check src tests
+          lint-imports
           pytest -q
 
       - uses: actions/setup-node@v4

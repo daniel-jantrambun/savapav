@@ -1,0 +1,30 @@
+name: Agent authorship
+
+# ADR 0014 : le code est écrit uniquement par les agents. À déclarer comme check requis dans le ruleset de main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  agent-authorship:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check commits
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "Nouvelle branche : rien à comparer."
+            exit 0
+          fi
+          .github/scripts/check_agent_authorship.sh "$BASE" "$HEAD"
