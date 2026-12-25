@@ -1,7 +1,12 @@
 # Architecture
 
 Le pourquoi de chaque choix est dans [decisions/](decisions/). Ce document dit seulement comment le code est
-organisé. Les règles de couches sont vérifiées en CI par `lint-imports` (contrats dans `pyproject.toml`).
+organisé. Les règles de couches sont vérifiées en CI par `lint-imports` (contrats dans `apps/api/pyproject.toml`).
+
+## Structure du dépôt
+
+`apps/api/` (backend Python : API, CLI ; sa config, ses tests) et `apps/web/` (front). Docs, CI, Dockerfile et
+compose à la racine. Les commandes de l'app se lancent depuis la racine ([ADR 0015](decisions/0015-monorepo-apps.md)).
 
 ## Flux
 
@@ -10,7 +15,7 @@ FIT Garmin (export zip / sync garminconnect) ─▶ SQLite ─▶ charge (TRIMP,
    ─▶ planificateur déterministe + garde-fous ─▶ plan JSON ─▶ LLM 3B local ─▶ texte des séances (plan_texts)
 ```
 
-## Couches du backend (`src/coach/`)
+## Couches du backend (`apps/api/src/coach/`)
 
 De haut en bas. Un module n'importe que des couches inférieures.
 
@@ -44,13 +49,13 @@ config ni le réseau ([ADR 0004](decisions/0004-calcul-pur-separe-de-la-base.md)
   `COACH_COOKIE_SECURE`), voir [.env.example](../.env.example).
 - **Télémétrie** : inactive sans `OTEL_EXPORTER_OTLP_ENDPOINT`. Spans métier via `coach.telemetry.tracer`.
 
-## Front (`web/`)
+## Front (`apps/web/`)
 
-React 19 + Vite + TypeScript + Tailwind, lint Biome. `web/src/api.ts` centralise les appels, pages dans
-`web/src/pages/`. En production, FastAPI sert `web/dist` (un seul conteneur, fallback SPA vers `index.html`).
+React 19 + Vite + TypeScript + Tailwind, lint Biome. `apps/web/src/api.ts` centralise les appels, pages
+dans `apps/web/src/pages/`. FastAPI sert le build (`apps/web/dist` en local, `/app/web/dist` dans l'image ; fallback SPA vers `index.html`).
 Conventions : [design/](design/).
 
 ## Tests
 
-`tests/test_api.py` crée une base temporaire (`dataclasses.replace(load_settings(), …)` avec `tmp_path`) et
+`apps/api/tests/test_api.py` crée une base temporaire (`dataclasses.replace(load_settings(), …)` avec `tmp_path`) et
 appelle `TestClient(create_app(settings))`. Réutiliser ces fixtures, ne jamais écrire dans `data/`.

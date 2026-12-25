@@ -7,9 +7,8 @@ on:
     paths:
       - "compose.yaml"
       - "Dockerfile"
-      - "web/**"
-      - "src/**"
-      - "pyproject.toml"
+      - ".dockerignore"
+      - "apps/**"
       - ".github/workflows/test-build-deploy.yml"
   pull_request:
   workflow_dispatch:
@@ -34,8 +33,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: apps/api/pyproject.toml
 
       - name: Test API
+        working-directory: apps/api
         run: |
           pip install -e '.[dev]'
           ruff check src tests
@@ -46,10 +47,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
 
       - name: Lint and build web
-        working-directory: web
+        working-directory: apps/web
         run: |
           npm ci
           npm run lint

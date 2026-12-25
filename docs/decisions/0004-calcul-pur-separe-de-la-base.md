@@ -16,5 +16,5 @@ par `service`, et un module n'importe jamais une couche supérieure (voir [ARCHI
 
 ## Conséquences
 
-- Contrats `lint-imports` dans `pyproject.toml`, exécutés en CI.
+- Contrats `lint-imports` dans `apps/api/pyproject.toml`, exécutés en CI.
 - Les modules de calcul se testent sans base ni réseau.
