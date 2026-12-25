@@ -25,3 +25,4 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 | [0018](0018-age-minimal-dependances.md) | Dépendances verrouillées, publiées depuis au moins 10 jours | acceptée |
 | [0019](0019-taille-des-fonctions.md) | Taille et complexité maximales des fonctions | acceptée |
 | [0020](0020-front-par-domaines.md) | Le front est découpé par domaines | acceptée |
+| [0021](0021-un-worktree-par-tache.md) | Un worktree git par tâche | acceptée |
