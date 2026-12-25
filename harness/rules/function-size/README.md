@@ -12,7 +12,7 @@ Une fonction imbriquée compte pour elle-même et dans celle qui la contient.
 **Pourquoi** : une fonction courte se lit, se teste et se modifie sans tout relire
 ([ADR 0019](../../../docs/decisions/0019-taille-des-fonctions.md)).
 
-**Comment corriger** : découper la fonction. Python : sous-fonctions, un `APIRouter` par domaine pour `create_app`.
+**Comment corriger** : découper la fonction. Python : sous-fonctions, une route par fonction dans `api/<domaine>.py`.
 React : sous-composants, hooks pour l'état et les appels. Ne pas compacter le code pour gagner des lignes, ni utiliser
 `noqa` (ignoré) ou `biome-ignore` (refusé).
 

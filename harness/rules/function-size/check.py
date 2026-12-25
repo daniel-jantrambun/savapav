@@ -98,7 +98,7 @@ def report(problems: list[str]) -> None:
     for problem in problems:
         print(f"{prefix}{problem}")
     print(
-        "\nDécouper la fonction (sous-fonctions, composants, hooks ; pour create_app, un APIRouter par domaine),"
+        "\nDécouper la fonction (sous-fonctions, composants, hooks ; API : une route par fonction),"
         "\nsans l'ajouter à la baseline. « À retirer de la baseline », ou fonction déplacée :"
         "\nharness/rules/function-size/check.sh --tighten"
         "\nDétails : harness/rules/function-size/README.md."
