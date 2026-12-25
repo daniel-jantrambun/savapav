@@ -18,11 +18,13 @@ dependencies = [
     "xgboost>=3.0; sys_platform != 'linux'",
     # Traces et logs vers le Collector du NAS (coach/telemetry.py), inactifs sans OTEL_EXPORTER_OTLP_ENDPOINT.
     # OTLP/HTTP plutôt que gRPC : pas de grpcio (lourd) dans l'image.
-    "opentelemetry-sdk>=1.30",
-    "opentelemetry-exporter-otlp-proto-http>=1.30",
-    "opentelemetry-instrumentation-fastapi>=0.51b0",
-    "opentelemetry-instrumentation-httpx>=0.51b0",
-    "opentelemetry-instrumentation-requests>=0.51b0",
+    # 1.46 a déplacé les modules de logs : le code suit les nouveaux emplacements (tests/test_telemetry.py le vérifie).
+    "opentelemetry-sdk>=1.46",
+    "opentelemetry-exporter-otlp-proto-http>=1.46",
+    "opentelemetry-instrumentation-fastapi>=0.67b0",
+    "opentelemetry-instrumentation-httpx>=0.67b0",
+    "opentelemetry-instrumentation-logging>=0.67b0",
+    "opentelemetry-instrumentation-requests>=0.67b0",
 ]
 
 [project.optional-dependencies]

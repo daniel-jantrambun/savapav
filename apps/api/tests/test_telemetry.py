@@ -1,4 +1,7 @@
 import dataclasses
+import os
+import subprocess
+import sys
 
 import httpx
 import pytest
@@ -90,3 +93,26 @@ def test_narration_trace(settings, spans, monkeypatch):
     assert week.attributes["llm.usage.prompt_tokens"] == 120
     # Le span de la requête se ferme avant la tâche de fond : les latences des spanmetrics restent justes.
     assert request.end_time <= narrate.start_time
+
+
+def test_real_setup_with_installed_opentelemetry():
+    """Exécute la vraie configuration (SDK, exporteurs, handler de logs, instrumentations), comme en production.
+
+    Les autres tests remplacent `_configure_providers` : sans ce test, une version d'OpenTelemetry qui déplace une
+    classe (1.46 : `LoggingHandler`) passe la CI et casse le démarrage sur le NAS. Dans un process à part, car la
+    configuration est globale (fournisseurs, handler du logger racine). Une dépréciation dans `coach.telemetry`
+    fait aussi échouer le test : on la voit avant que la classe ne disparaisse.
+    """
+    code = (
+        "import logging\n"
+        "from fastapi import FastAPI\n"
+        "from coach import telemetry\n"
+        "telemetry.setup(FastAPI())\n"
+        "logging.getLogger('coach').info('test')\n"
+    )
+    env = {**os.environ, "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:9", "OTEL_EXPORTER_OTLP_TIMEOUT": "1"}
+    result = subprocess.run(
+        [sys.executable, "-W", "error::DeprecationWarning:coach.telemetry", "-c", code],
+        env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
