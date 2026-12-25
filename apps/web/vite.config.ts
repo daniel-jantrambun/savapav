@@ -9,7 +9,7 @@ export default defineConfig({
     proxy: { "/api": "http://localhost:8000" },
   },
   test: {
-    // Convention : `*.test.ts(x)` à côté du fichier testé (src/conventions.test.ts refuse les `*.spec.*`).
+    // Convention : `*.test.ts(x)` à côté du fichier testé (src/app/conventions.test.ts refuse les `*.spec.*`).
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });

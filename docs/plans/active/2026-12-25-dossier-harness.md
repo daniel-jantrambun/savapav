@@ -2,7 +2,9 @@
 
 - **Statut** : validé, décisions prises le 2026-12-25 dans la PR n°6 (voir « Décisions »).
   Étape 1 : faite (PR n°7). Étape 2 : faite (PR n°8).
-  Étape 3 : faite (branche `feat/harness-function-size`) ; lignes réelles au lieu du compte de Biome (ADR 0019).
+  Étape 3 : faite (PR n°10) ; lignes réelles au lieu du compte de Biome (ADR 0019).
+  Étape 4 : faite (branche `feat/web-domains`) ; écarts avec le plan (ADR 0020) : `auth.tsx` dans `domains/accounts`,
+  appels Garmin répartis entre `accounts` et `activities`, swc comme parseur de dependency-cruiser.
 - **Demande** : un dossier `harness/` qui définit les règles du dépôt : pas de dépendance publiée depuis moins de
   10 jours, taille maximale des fonctions, découpage de `apps/web/src/` en dossiers (`domains`, …).
 

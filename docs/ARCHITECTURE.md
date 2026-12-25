@@ -52,8 +52,17 @@ config ni le réseau ([ADR 0004](decisions/0004-calcul-pur-separe-de-la-base.md)
 
 ## Front (`apps/web/`)
 
-React 19 + Vite + TypeScript + Tailwind, lint Biome, tests Vitest (`*.test.ts` à côté du code). `apps/web/src/api.ts` centralise les appels, pages
-dans `apps/web/src/pages/`. FastAPI sert le build (`apps/web/dist` en local, `/app/web/dist` dans l'image ; fallback SPA vers `index.html`).
+React 19 + Vite + TypeScript + Tailwind, lint Biome, tests Vitest (`*.test.ts` à côté du code). Dans `apps/web/src/`
+([ADR 0020](decisions/0020-front-par-domaines.md)) :
+
+- `app/` : démarrage et routes ;
+- `domains/` : `accounts`, `activities`, `performance`, `plan`, chacun avec ses pages, son `api.ts` et son `index.ts`
+  (seul point d'entrée pour les autres) ;
+- `shared/` : client HTTP, composants, graphes et formats communs.
+
+`activities` utilise `accounts` et `performance` ; `plan` utilise `performance`.
+
+FastAPI sert le build (`apps/web/dist` en local, `/app/web/dist` dans l'image ; fallback SPA vers `index.html`).
 Conventions : [design/](design/).
 
 ## Tests

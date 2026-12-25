@@ -20,7 +20,7 @@ apps/api/.venv/bin/pytest apps/api/tests/test_planner.py -k nom_du_test # un seu
 apps/api/.venv/bin/uvicorn coach.api:app --reload                       # API :8000, docs /api/docs
 cd apps/web && npm install && npm run dev                               # front :5173 (npm, pas pnpm)
 cd apps/web && npm run lint && npm test && npm run build   # tests : src/**/*.test.ts(x), Vitest
-cd apps/web && npx vitest run src/format.test.ts -t "parseTime"   # un seul test
+cd apps/web && npx vitest run src/shared/format.test.ts -t "parseTime"   # un seul test
 ```
 
 ## Règles d'or
@@ -34,7 +34,9 @@ cd apps/web && npx vitest run src/format.test.ts -t "parseTime"   # un seul test
 7. Dépendances : `npm install` ou `uv add --project apps/api` ; jamais une version publiée depuis moins de 10 jours
    ([deps-age](harness/rules/deps-age/README.md)).
 8. Fonctions de 50 lignes au plus ([function-size](harness/rules/function-size/README.md)) : découper, ne pas toucher à la baseline.
-9. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
+9. Front : un domaine s'importe par son `index.ts`, `shared/` n'importe aucun domaine
+   ([web-structure](harness/rules/web-structure/README.md)).
+10. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
 
 ## Où chercher
 
