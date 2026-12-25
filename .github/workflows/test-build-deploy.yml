@@ -81,6 +81,13 @@ jobs:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
 
+      # function-size mesure le front avec Biome.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
       # Push sur main : comparer au main précédent. Sinon (PR, tag, manuel), check.sh compare à origin/main.
       - name: Check repository rules
         env:
@@ -88,7 +95,10 @@ jobs:
           HARNESS_BASE: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && github.event.before || '' }}
         run: |
           uv sync --locked --project apps/api
-          (cd harness/rules/deps-age && ../../../apps/api/.venv/bin/python -m unittest -q)
+          (cd apps/web && npm ci)
+          for tests in harness/rules/*/test_*.py; do
+            (cd "$(dirname "$tests")" && "$GITHUB_WORKSPACE/apps/api/.venv/bin/python" -m unittest -q)
+          done
           harness/check.sh
 
   deploy:

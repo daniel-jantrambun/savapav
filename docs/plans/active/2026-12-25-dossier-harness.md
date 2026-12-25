@@ -1,7 +1,8 @@
 # Dossier `harness/` : les règles du dépôt, exécutables
 
 - **Statut** : validé, décisions prises le 2026-12-25 dans la PR n°6 (voir « Décisions »).
-  Étape 1 : faite (PR n°7). Étape 2 : faite (branche `feat/harness-deps-age`).
+  Étape 1 : faite (PR n°7). Étape 2 : faite (PR n°8).
+  Étape 3 : faite (branche `feat/harness-function-size`) ; lignes réelles au lieu du compte de Biome (ADR 0019).
 - **Demande** : un dossier `harness/` qui définit les règles du dépôt : pas de dépendance publiée depuis moins de
   10 jours, taille maximale des fonctions, découpage de `apps/web/src/` en dossiers (`domains`, …).
 

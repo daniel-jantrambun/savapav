@@ -33,7 +33,8 @@ cd apps/web && npx vitest run src/format.test.ts -t "parseTime"   # un seul test
 6. Tests sur base temporaire (fixtures de `apps/api/tests/test_api.py`), jamais dans `data/`.
 7. Dépendances : `npm install` ou `uv add --project apps/api` ; jamais une version publiée depuis moins de 10 jours
    ([deps-age](harness/rules/deps-age/README.md)).
-8. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
+8. Fonctions de 50 lignes au plus ([function-size](harness/rules/function-size/README.md)) : découper, ne pas toucher à la baseline.
+9. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
 
 ## Où chercher
 
