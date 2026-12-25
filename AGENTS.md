@@ -9,13 +9,16 @@ corriger le harnais (docs, contrats `lint-imports`, tests), pas seulement le cod
 
 ## Commandes
 
+Backend dans `apps/api/`, front dans `apps/web/`. Depuis la racine (sinon `data/` n'est pas trouvé) :
+
 ```bash
-python3.14 -m venv .venv && .venv/bin/pip install -e '.[dev]'   # macOS : brew install libomp (XGBoost)
-.venv/bin/ruff check src tests && .venv/bin/lint-imports && .venv/bin/pytest
-.venv/bin/pytest tests/test_planner.py -k nom_du_test             # un seul test
-.venv/bin/uvicorn coach.api:app --reload                          # API :8000, docs /api/docs
-cd web && npm install && npm run dev                              # front :5173 (npm, pas pnpm)
-cd web && npm run lint && npm run build
+python3.14 -m venv .venv && .venv/bin/pip install -e 'apps/api[dev]'   # macOS : brew install libomp (XGBoost)
+(cd apps/api && ../../.venv/bin/ruff check src tests && ../../.venv/bin/lint-imports)
+.venv/bin/pytest apps/api/tests
+.venv/bin/pytest apps/api/tests/test_planner.py -k nom_du_test          # un seul test
+.venv/bin/uvicorn coach.api:app --reload                                # API :8000, docs /api/docs
+cd apps/web && npm install && npm run dev                               # front :5173 (npm, pas pnpm)
+cd apps/web && npm run lint && npm run build
 ```
 
 ## Règles d'or
@@ -25,7 +28,7 @@ cd web && npm run lint && npm run build
 3. Toute requête de `service.py` est filtrée par `user_id`.
 4. `api.py` et `cli.py` passent par `service.py` ; les modules de calcul ne touchent ni base, ni config, ni réseau.
 5. Schéma : nouvelle migration yoyo, jamais de modification d'une migration existante.
-6. Tests sur base temporaire (fixtures de `tests/test_api.py`), jamais dans `data/`.
+6. Tests sur base temporaire (fixtures de `apps/api/tests/test_api.py`), jamais dans `data/`.
 7. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
 
 ## Où chercher

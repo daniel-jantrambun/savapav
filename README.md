@@ -36,7 +36,7 @@ découpée en décisions dans [docs/decisions/](docs/decisions/) (architecture :
 
 ## Interface web
 
-React + Vite + TypeScript + Tailwind dans [web/](web/), servie par FastAPI (un seul conteneur). Pensée pour le
+React + Vite + TypeScript + Tailwind dans [apps/web/](apps/web/), servie par FastAPI (un seul conteneur). Pensée pour le
 téléphone, en clair/sombre selon le réglage de l'appareil :
 
 - **Mon plan** : pas d'objectif à fixer. L'app analyse vos 8 dernières semaines par sport (course, vélo, natation,
@@ -87,16 +87,16 @@ Générer une nouvelle clé révoque l'ancienne.
 
 ### Migrations de base de données
 
-Le schéma est géré par **yoyo-migrations** dans `src/coach/migrations/`. Les migrations non appliquées sont
+Le schéma est géré par **yoyo-migrations** dans `apps/api/src/coach/migrations/`. Les migrations non appliquées sont
 exécutées automatiquement à la première ouverture de la base par le processus. Pour faire évoluer le schéma,
-créez une nouvelle migration (par exemple `.venv/bin/yoyo new --sql -m "add api key" src/coach/migrations`) ;
+créez une nouvelle migration (par exemple `cd apps/api && ../../.venv/bin/yoyo new --sql -m "add api key" src/coach/migrations`) ;
 ne modifiez pas les migrations déjà appliquées. Les anciennes bases créées avant yoyo sont reconnues et leur
 historique actuel est enregistré sans rejouer leurs changements.
 
 ```bash
-python3.14 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+python3.14 -m venv .venv && .venv/bin/pip install -e 'apps/api[dev]'
 brew install libomp   # macOS : OpenMP pour XGBoost (sans lui, la prédiction garde la méthode simple)
-.venv/bin/pytest
+.venv/bin/pytest apps/api/tests
 ```
 
 ```bash
@@ -120,7 +120,7 @@ brew install libomp   # macOS : OpenMP pour XGBoost (sans lui, la prédiction ga
 
 ```bash
 # Interface web en dev (http://localhost:5173, /api relayé vers :8000)
-cd web && npm install && npm run dev
+cd apps/web && npm install && npm run dev
 npm run lint && npm run build
 ```
 

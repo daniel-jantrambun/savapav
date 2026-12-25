@@ -2,7 +2,7 @@
 .git
 data
 ollama
-tests
+apps/api/tests
 .env
-web/node_modules
-web/dist
+apps/web/node_modules
+apps/web/dist

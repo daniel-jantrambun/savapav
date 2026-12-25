@@ -26,7 +26,7 @@ def load_settings() -> Settings:
         data_dir=data_dir,
         db_path=Path(os.environ.get("COACH_DB_PATH", data_dir / "coach.sqlite")),
         fit_dir=Path(os.environ.get("COACH_FIT_DIR", data_dir / "fit")),
-        web_dir=Path(os.environ.get("COACH_WEB_DIR", "web/dist")),
+        web_dir=Path(os.environ.get("COACH_WEB_DIR", "apps/web/dist")),
         secret_key=os.environ.get("COACH_SECRET_KEY") or None,
         cookie_secure=os.environ.get("COACH_COOKIE_SECURE", "false").lower() == "true",
         llm_base_url=os.environ.get("COACH_LLM_BASE_URL", "http://localhost:11434"),

@@ -1,16 +1,16 @@
 # 1. Interface web (Vite)
 FROM node:24-slim AS web
 WORKDIR /web
-COPY web/package.json web/package-lock.json ./
+COPY apps/web/package.json apps/web/package-lock.json ./
 RUN npm ci
-COPY web/ ./
+COPY apps/web/ ./
 RUN npm run build
 
 # 2. API Python, qui sert aussi le build du front
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml ./
-COPY src ./src
+COPY apps/api/pyproject.toml ./
+COPY apps/api/src ./src
 RUN pip install --no-cache-dir .
 COPY --from=web /web/dist ./web/dist
 

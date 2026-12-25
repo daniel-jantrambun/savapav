@@ -19,3 +19,4 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 | [0012](0012-multi-utilisateurs.md) | Multi-utilisateurs (famille) | acceptée |
 | [0013](0013-migrations-yoyo.md) | Migrations de schéma avec yoyo | acceptée |
 | [0014](0014-code-ecrit-par-les-agents.md) | Le code est écrit uniquement par les agents | acceptée |
+| [0015](0015-monorepo-apps.md) | Les applications regroupées sous `apps/` | acceptée |
