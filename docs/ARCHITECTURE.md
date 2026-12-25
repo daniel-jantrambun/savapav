@@ -22,12 +22,16 @@ De haut en bas. Un module n'importe que des couches inférieures.
 
 | Couche | Modules | Rôle |
 |---|---|---|
-| Façades | `api.py`, `cli.py` | FastAPI (`create_app(settings)`) et CLI `coach`. Minces : déléguer à `service.py`. |
+| Façades | `api/`, `cli.py` | FastAPI (`create_app(settings)`) et CLI `coach`. Minces : déléguer à `service.py`. |
 | Service | `service.py` | Opérations partagées API/CLI. Lit la base et passe les données au calcul. **Toute requête est filtrée par `user_id`.** |
 | Métier | `planner.py`, `multisport.py`, `performance.py`, `efforts.py`, `llm.py`, `auth.py`, `ingest/` | Planificateurs et garde-fous, prédiction, meilleurs efforts, rédaction LLM, comptes, import. |
 | Calcul de base | `load.py`, `activity.py` | TRIMP / Banister ; lecture des courbes dans les FIT. |
 | Classement | `sports.py` | Catégorie d'une activité (course, vélo, natation, salle, autre), analyse sur 8 semaines. |
 | Socle | `db.py`, `config.py`, `telemetry.py` | Connexion SQLite + migrations, variables d'environnement, OpenTelemetry. |
+
+`api/` contient un routeur par domaine (`accounts`, `admin`, `garmin`, `activities`, `performance`, `plans`), assemblés
+par `create_app`. `api/deps.py` fournit ce qu'ils partagent : base, utilisateur connecté et `Context` (configuration,
+suivi des tâches de fond), propre à chaque application. Une nouvelle route va dans le routeur de son domaine.
 
 Les modules de calcul (`load`, `planner`, `multisport`, `sports`, `performance`) ne touchent ni la base ni la
 config ni le réseau ([ADR 0004](decisions/0004-calcul-pur-separe-de-la-base.md)) : ils se testent sans base.
