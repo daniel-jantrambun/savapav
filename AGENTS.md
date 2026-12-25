@@ -5,7 +5,7 @@ uniquement. Code, commentaires, messages et docs en français.
 
 Le code est écrit uniquement par les agents ([ADR 0014](docs/decisions/0014-code-ecrit-par-les-agents.md)) :
 chaque commit porte la ligne `Co-Authored-By: Claude …`, sinon la CI refuse la PR. Quand une erreur se répète,
-corriger le harnais (docs, contrats `lint-imports`, tests), pas seulement le code.
+corriger le harnais ([harness/](harness/README.md), docs, tests), pas seulement le code.
 
 ## Commandes
 
@@ -13,7 +13,8 @@ Backend dans `apps/api/`, front dans `apps/web/`. Depuis la racine (sinon `data/
 
 ```bash
 python3.14 -m venv .venv && .venv/bin/pip install -e 'apps/api[dev]'   # macOS : brew install libomp (XGBoost)
-(cd apps/api && ../../.venv/bin/ruff check src tests && ../../.venv/bin/lint-imports)
+harness/check.sh                                                        # règles du dépôt (harness/README.md)
+(cd apps/api && ../../.venv/bin/ruff check src tests)
 .venv/bin/pytest apps/api/tests
 .venv/bin/pytest apps/api/tests/test_planner.py -k nom_du_test          # un seul test
 .venv/bin/uvicorn coach.api:app --reload                                # API :8000, docs /api/docs
@@ -36,6 +37,7 @@ cd apps/web && npx vitest run src/format.test.ts -t "parseTime"   # un seul test
 
 | Besoin | Fichier |
 |---|---|
+| Règles du dépôt vérifiées automatiquement | [harness/README.md](harness/README.md) |
 | Organisation du code, couches, flux | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Pourquoi un choix a été fait | [docs/decisions/](docs/decisions/) (ADR, index dans le README) |
 | Règles d'une fonctionnalité | [docs/product/](docs/product/) |

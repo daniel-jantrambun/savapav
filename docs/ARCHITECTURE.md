@@ -1,7 +1,8 @@
 # Architecture
 
 Le pourquoi de chaque choix est dans [decisions/](decisions/). Ce document dit seulement comment le code est
-organisé. Les règles de couches sont vérifiées en CI par `lint-imports` (contrats dans `apps/api/pyproject.toml`).
+organisé. Les règles de couches sont vérifiées en CI par la règle
+[python-layers](../harness/rules/python-layers/) du harnais.
 
 ## Structure du dépôt
 

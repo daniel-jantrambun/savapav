@@ -14,8 +14,8 @@ config du dépôt, de la CI et du déploiement.
 - `apps/web/` : le front, inchangé à l'intérieur.
 - À la racine : docs, CI, Dockerfile, compose, `.venv/` et `data/` (non versionnés).
 - Les commandes de l'app (`uvicorn`, `coach`) se lancent depuis la racine : `COACH_DATA_DIR` (`data`) et
-  `COACH_WEB_DIR` (`apps/web/dist`) sont relatifs au répertoire courant. Ruff, lint-imports et yoyo se lancent
-  depuis `apps/api/`, où est leur config.
+  `COACH_WEB_DIR` (`apps/web/dist`) sont relatifs au répertoire courant. Ruff et yoyo se lancent depuis
+  `apps/api/`, où est leur config ; les règles du dépôt (`harness/check.sh`) depuis la racine.
 - L'image Docker garde ses chemins internes (`/app`, `/app/web/dist`, `/data`) : le déploiement ne change pas.
 
 ## Conséquences

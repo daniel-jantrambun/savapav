@@ -9,6 +9,7 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - "apps/**"
+      - "harness/**"
       - ".github/workflows/test-build-deploy.yml"
   pull_request:
   workflow_dispatch:
@@ -40,7 +41,6 @@ jobs:
         run: |
           pip install -e '.[dev]'
           ruff check src tests
-          lint-imports
           pytest -q
 
       - uses: actions/setup-node@v4
@@ -57,8 +57,28 @@ jobs:
           npm test
           npm run build
 
+  # Règles du dépôt (harness/README.md). agent-authorship a son propre workflow (check requis du ruleset).
+  harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/api/pyproject.toml
+
+      - name: Check repository rules
+        env:
+          HARNESS_SKIP: agent-authorship
+        run: |
+          pip install -e 'apps/api[dev]'
+          harness/check.sh
+
   deploy:
-    needs: test
+    needs: [test, harness]
     # Les PR sont testées, mais seul main (ou un tag) part sur le NAS, une fois les variables du NAS configurées.
     if: github.event_name != 'pull_request' && vars.SYNOLOGY_PRIVATE_IP != ''
     runs-on: ubuntu-latest

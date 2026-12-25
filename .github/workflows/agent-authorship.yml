@@ -1,6 +1,7 @@
 name: Agent authorship
 
 # ADR 0014 : le code est écrit uniquement par les agents. À déclarer comme check requis dans le ruleset de main.
+# La règle vit dans harness/rules/agent-authorship ; ce workflow à part garde le nom de job du check requis.
 on:
   pull_request:
   push:
@@ -27,4 +28,4 @@ jobs:
             echo "Nouvelle branche : rien à comparer."
             exit 0
           fi
-          .github/scripts/check_agent_authorship.sh "$BASE" "$HEAD"
+          HARNESS_BASE="$BASE" HARNESS_HEAD="$HEAD" harness/check.sh agent-authorship

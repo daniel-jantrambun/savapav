@@ -1,0 +1,36 @@
+# Contrats d'architecture du backend (import-linter), lancés par harness/rules/python-layers/check.sh.
+# Le nom de chaque contrat dit comment corriger : c'est lui qui s'affiche en cas d'échec.
+# Pourquoi : docs/decisions/0003, 0004 ; couches : docs/ARCHITECTURE.md.
+[tool.importlinter]
+root_package = "coach"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Couches : api/cli → service → logique métier → socle. Passer par service.py plutôt que d'importer vers le haut."
+type = "layers"
+layers = [
+    "coach.api | coach.cli",
+    "coach.service",
+    "coach.auth | coach.ingest | coach.efforts | coach.performance | coach.llm | coach.planner | coach.multisport",
+    "coach.activity | coach.load",
+    "coach.sports",
+    "coach.db | coach.config | coach.telemetry",
+]
+
+[[tool.importlinter.contracts]]
+name = "Calcul pur (ADR 0004) : pas de base, de config ni de web. Recevoir les données en paramètres, les lire dans service.py."
+type = "forbidden"
+source_modules = [
+    "coach.load",
+    "coach.planner",
+    "coach.multisport",
+    "coach.sports",
+    "coach.performance",
+]
+forbidden_modules = ["coach.db", "coach.config", "sqlite3", "fastapi", "httpx", "yoyo"]
+
+[[tool.importlinter.contracts]]
+name = "Le LLM ne touche pas aux chiffres (ADR 0003) : llm.py reçoit une semaine et renvoie du texte, sans base ni planificateur."
+type = "forbidden"
+source_modules = ["coach.llm"]
+forbidden_modules = ["coach.db", "coach.planner", "coach.multisport", "sqlite3"]
