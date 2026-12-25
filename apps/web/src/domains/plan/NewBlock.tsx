@@ -1,8 +1,10 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { type Analysis, type Axis, api, type Focus, type Sport, type SportProfile } from "../api";
-import { AXIS_LABELS, km, minutes, SPORT_ORDER, SPORTS } from "../format";
-import { Alert, Button, buttonClass, Card, errorMessage, Spinner } from "../ui";
+import { km, minutes } from "../../shared/format";
+import { type Axis, SPORT_ORDER, SPORTS, type Sport } from "../../shared/sports";
+import { Alert, Button, buttonClass, Card, errorMessage, Spinner } from "../../shared/ui";
+import { type Analysis, type Focus, planApi, type SportProfile } from "./api";
+import { AXIS_LABELS } from "./format";
 
 const AXIS_HINTS: Record<Axis, string> = {
   maintien: "Garder le niveau actuel, sans augmenter la charge.",
@@ -38,7 +40,7 @@ export function NewBlockPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api
+    planApi
       .analysis()
       .then((a) => {
         setAnalysis(a);
@@ -74,7 +76,7 @@ export function NewBlockPage() {
     setBusy(true);
     setError(null);
     try {
-      const plan = await api.createBlock({ focus, sessions_per_week: Math.max(sessions, minSessions) });
+      const plan = await planApi.createBlock({ focus, sessions_per_week: Math.max(sessions, minSessions) });
       navigate(`/plans/${plan.id}`);
     } catch (e) {
       setError(errorMessage(e));

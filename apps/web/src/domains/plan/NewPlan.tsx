@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { api, type GoalCheck } from "../api";
-import { dayLabel, duration, pace, parseTime, raceTime, todayIso } from "../format";
-import { Alert, Button, buttonClass, Card, errorMessage, Field } from "../ui";
+import { dayLabel, duration, pace, parseTime, raceTime, todayIso } from "../../shared/format";
+import { Alert, Button, buttonClass, Card, errorMessage, Field } from "../../shared/ui";
+import { type GoalCheck, performanceApi } from "../performance";
+import { planApi } from "./api";
 
 const DISTANCES = [
   { label: "5 km", km: 5 },
@@ -28,7 +29,7 @@ export function NewPlanPage() {
     setCheck(null);
     if (!targetSeconds || !raceDate) return;
     const timer = setTimeout(() => {
-      api
+      performanceApi
         .checkGoal(distance, targetSeconds, raceDate)
         .then(setCheck)
         .catch(() => {});
@@ -45,7 +46,7 @@ export function NewPlanPage() {
     setBusy(true);
     setError(null);
     try {
-      const plan = await api.createPlan({
+      const plan = await planApi.createPlan({
         distance_km: distance,
         target_time_s: targetSeconds,
         race_date: raceDate,

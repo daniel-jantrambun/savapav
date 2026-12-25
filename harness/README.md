@@ -24,8 +24,7 @@ Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook
 | [python-layers](rules/python-layers/) | Couches du backend, calcul pur, LLM isolé | import-linter | [ADR 0003](../docs/decisions/0003-le-llm-ne-touche-pas-aux-chiffres.md), [ADR 0004](../docs/decisions/0004-calcul-pur-separe-de-la-base.md) |
 | [deps-age](rules/deps-age/) | Pas de dépendance publiée depuis moins de 10 jours (npm, PyPI) | script Python | [ADR 0018](../docs/decisions/0018-age-minimal-dependances.md) |
 | [function-size](rules/function-size/) | 50 lignes au plus par fonction, et complexité limitée ; baseline qui rétrécit | ruff, Biome, script Python | [ADR 0019](../docs/decisions/0019-taille-des-fonctions.md) |
-
-À venir ([plan](../docs/plans/active/2026-12-25-dossier-harness.md)) : `web-structure`.
+| [web-structure](rules/web-structure/) | Front découpé en `app/`, `domains/`, `shared/`, et sens des imports | dependency-cruiser, script Python | [ADR 0020](../docs/decisions/0020-front-par-domaines.md) |
 
 ## Ajouter une règle
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { type ActivityDetail, api, type Streams } from "../api";
-import { BarChart, LineChart, robustDomain } from "../charts";
-import { activityLabel, CATEGORIES, duration, km, MULTISPORT_LABELS, speedLabel, swimPace } from "../format";
-import { Alert, Card, Checkbox, errorMessage, Spinner } from "../ui";
+import { BarChart, LineChart, robustDomain } from "../../shared/charts";
+import { duration, km, swimPace } from "../../shared/format";
+import { Alert, Card, Checkbox, errorMessage, Spinner } from "../../shared/ui";
+import { type ActivityDetail, activitiesApi, type Streams } from "./api";
+import { activityLabel, CATEGORIES, MULTISPORT_LABELS, speedLabel } from "./format";
 
 const PACE_STEPS = [5, 10, 15, 20, 30, 60, 120, 300];
 
@@ -85,7 +86,7 @@ export function ActivityDetailPage() {
 
   useEffect(() => {
     if (!activityId) return;
-    api
+    activitiesApi
       .activity(activityId)
       .then(setDetail)
       .catch((e) => setError(errorMessage(e)));
@@ -99,7 +100,7 @@ export function ActivityDetailPage() {
     setSaving(true);
     setSaveError(null);
     try {
-      await api.setActivityHidden(detail.id, hidden);
+      await activitiesApi.setActivityHidden(detail.id, hidden);
       setDetail({ ...detail, hidden });
     } catch (e) {
       setSaveError(errorMessage(e));

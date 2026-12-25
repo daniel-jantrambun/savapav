@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { ApiError, api, type NewUser, setUnauthorizedHandler, type User } from "./api";
+import { ApiError, setUnauthorizedHandler } from "../../shared/api";
+import { accountsApi, type NewUser, type User } from "./api";
 
 type AuthState = {
   user: User | null;
@@ -22,28 +23,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Session expirée ou fermée ailleurs : on revient à l'écran de connexion.
     setUnauthorizedHandler(() => setUserState(null));
-    api
+    accountsApi
       .me()
       .then(setUserState)
       .catch(async (e) => {
         if (!(e instanceof ApiError && e.status === 401)) console.error(e);
         // Pas connecté : est-ce une installation toute neuve ?
-        setNeedsSetup((await api.setupStatus().catch(() => ({ needs_setup: false }))).needs_setup);
+        setNeedsSetup((await accountsApi.setupStatus().catch(() => ({ needs_setup: false }))).needs_setup);
       })
       .finally(() => setLoading(false));
   }, []);
 
   const setup = useCallback(async (account: NewUser) => {
-    setUserState(await api.setup(account));
+    setUserState(await accountsApi.setup(account));
     setNeedsSetup(false);
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
-    setUserState(await api.login(username, password));
+    setUserState(await accountsApi.login(username, password));
   }, []);
 
   const logout = useCallback(async () => {
-    await api.logout().catch(() => {});
+    await accountsApi.logout().catch(() => {});
     setUserState(null);
   }, []);
 

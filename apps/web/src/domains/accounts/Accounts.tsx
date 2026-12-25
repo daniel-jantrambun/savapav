@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { type Account, api } from "../api";
-import { useUser } from "../auth";
-import { Alert, Button, Card, errorMessage, Field, Spinner } from "../ui";
+import { Alert, Button, Card, errorMessage, Field, Spinner } from "../../shared/ui";
+import { type Account, accountsApi } from "./api";
+import { useUser } from "./auth";
 
 type Message = { kind: "error" | "success"; text: string } | null;
 
@@ -11,7 +11,7 @@ export function AccountsPage() {
   const [message, setMessage] = useState<Message>(null);
 
   const reload = useCallback(() => {
-    api
+    accountsApi
       .accounts()
       .then(setAccounts)
       .catch((e) => setMessage({ kind: "error", text: errorMessage(e) }));
@@ -36,6 +36,13 @@ export function AccountsPage() {
       <NewAccountCard onCreated={reload} onMessage={setMessage} />
     </>
   );
+}
+
+function garminState(account: Account): string {
+  if (!account.garmin_connected) return "non connecté";
+  if (account.garmin_error) return "⚠ dernière synchro en échec";
+  if (!account.last_sync_at) return "connecté";
+  return `synchro le ${new Date(account.last_sync_at).toLocaleDateString("fr-FR")}`;
 }
 
 function AccountRow({
@@ -72,7 +79,7 @@ function AccountRow({
   const resetPassword = (event: FormEvent) => {
     event.preventDefault();
     run(
-      () => api.resetPassword(account.id, password),
+      () => accountsApi.resetPassword(account.id, password),
       `Mot de passe de ${account.display_name} modifié. Transmettez-le-lui ; ses sessions ont été fermées.`,
     );
   };
@@ -94,16 +101,7 @@ function AccountRow({
             @{account.username} · {account.activities} activité{account.activities > 1 ? "s" : ""} ·{" "}
             {account.plans} plan{account.plans > 1 ? "s" : ""}
           </p>
-          <p className="text-xs text-ink-3">
-            Garmin :{" "}
-            {account.garmin_connected
-              ? account.garmin_error
-                ? "⚠ dernière synchro en échec"
-                : account.last_sync_at
-                  ? `synchro le ${new Date(account.last_sync_at).toLocaleDateString("fr-FR")}`
-                  : "connecté"
-              : "non connecté"}
-          </p>
+          <p className="text-xs text-ink-3">Garmin : {garminState(account)}</p>
         </div>
         {mode === "idle" && (
           <div className="flex gap-2">
@@ -155,7 +153,10 @@ function AccountRow({
               variant="danger"
               disabled={busy}
               onClick={() =>
-                run(() => api.deleteAccount(account.id), `Compte de ${account.display_name} supprimé.`)
+                run(
+                  () => accountsApi.deleteAccount(account.id),
+                  `Compte de ${account.display_name} supprimé.`,
+                )
               }
             >
               {busy ? "Suppression…" : "Supprimer définitivement"}
@@ -188,7 +189,7 @@ function NewAccountCard({
     setBusy(true);
     onMessage(null);
     try {
-      const user = await api.createAccount({
+      const user = await accountsApi.createAccount({
         username: username.trim(),
         password,
         display_name: displayName.trim() || undefined,

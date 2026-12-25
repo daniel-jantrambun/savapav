@@ -1,16 +1,8 @@
 import { Navigate, NavLink, Route, Routes } from "react-router";
-import { useAuth } from "./auth";
-import { AccountsPage } from "./pages/Accounts";
-import { ActivitiesPage } from "./pages/Activities";
-import { ActivityDetailPage } from "./pages/ActivityDetail";
-import { GraphsPage } from "./pages/Graphs";
-import { LoginPage } from "./pages/Login";
-import { NewBlockPage } from "./pages/NewBlock";
-import { NewPlanPage } from "./pages/NewPlan";
-import { PlanPage } from "./pages/Plan";
-import { ProfilePage } from "./pages/Profile";
-import { SetupPage } from "./pages/Setup";
-import { Spinner } from "./ui";
+import { AccountsPage, LoginPage, ProfilePage, SetupPage, useAuth } from "../domains/accounts";
+import { ActivitiesPage, ActivityDetailPage, GraphsPage } from "../domains/activities";
+import { NewBlockPage, NewPlanPage, PlanPage } from "../domains/plan";
+import { Spinner } from "../shared/ui";
 
 const NAV = [
   { to: "/", label: "Mon plan", icon: "📅", admin: false },

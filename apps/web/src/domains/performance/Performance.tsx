@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { api, type Performance } from "./api";
-import { LineChart } from "./charts";
-import { dayLabel, pace, RACE_LABELS, raceTime } from "./format";
-import { Alert, Button, Card, errorMessage, Spinner } from "./ui";
+import { LineChart } from "../../shared/charts";
+import { dayLabel, pace, raceTime } from "../../shared/format";
+import { Alert, Button, Card, errorMessage, Spinner } from "../../shared/ui";
+import { type Performance, performanceApi } from "./api";
+import { RACE_LABELS } from "./format";
 
 const SCAN_POLL_MS = 3000;
 const DAY_MS = 86_400_000;
@@ -31,7 +32,7 @@ export function PerformanceCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api
+    performanceApi
       .performance()
       .then(setData)
       .catch((e) => setError(errorMessage(e)));
@@ -40,7 +41,7 @@ export function PerformanceCard() {
   async function rescan() {
     setError(null);
     try {
-      setData(await api.rescanPerformance());
+      setData(await performanceApi.rescanPerformance());
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -51,7 +52,7 @@ export function PerformanceCard() {
   useEffect(() => {
     if (!scanning) return;
     const timer = setInterval(() => {
-      api
+      performanceApi
         .performance()
         .then(setData)
         .catch(() => {});

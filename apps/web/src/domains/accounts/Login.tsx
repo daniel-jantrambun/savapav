@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
-import { useAuth } from "../auth";
-import { Alert, Button, errorMessage, Field } from "../ui";
+import { Alert, Button, errorMessage, Field } from "../../shared/ui";
+import { useAuth } from "./auth";
 
 export function LoginPage() {
   const { login } = useAuth();

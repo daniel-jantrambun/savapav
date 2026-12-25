@@ -1,16 +1,6 @@
 import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  type Activity,
-  api,
-  type GarminStatus,
-  type ImportProgress,
-  type LoadPoint,
-  type SyncProgress,
-} from "../api";
-import { LoadChart } from "../LoadChart";
-import { PerformanceCard } from "../Performance";
-import {
   Alert,
   Button,
   buttonClass,
@@ -19,9 +9,13 @@ import {
   ConfirmDialog,
   errorMessage,
   Spinner,
-  useShowHidden,
-} from "../ui";
-import { ActivityList } from "./Graphs";
+} from "../../shared/ui";
+import { accountsApi, type GarminStatus } from "../accounts";
+import { PerformanceCard } from "../performance";
+import { ActivityList } from "./ActivityList";
+import { type Activity, activitiesApi, type ImportProgress, type LoadPoint, type SyncProgress } from "./api";
+import { LoadChart } from "./LoadChart";
+import { useShowHidden } from "./useShowHidden";
 
 const FULL_SYNC_POLL_MS = 3000;
 const IMPORT_POLL_MS = 2000;
@@ -35,6 +29,14 @@ const PHASE_LABELS: Record<NonNullable<SyncProgress["phase"]>, string> = {
   termine: "Synchronisation complète terminée",
   erreur: "Synchronisation complète interrompue",
 };
+
+type Message = { kind: "error" | "success"; text: string };
+
+function importResult(p: ImportProgress): Message {
+  if (p.error) return { kind: "error", text: p.error };
+  const skipped = p.skipped ? `, ${p.skipped} fichier(s) ignoré(s)` : "";
+  return { kind: "success", text: `${p.imported ?? 0} activité(s) importée(s)${skipped}.` };
+}
 
 // Fraîcheur (TSB) : la couleur est doublée d'une icône et d'un libellé.
 function freshness(tsb: number) {
@@ -50,7 +52,7 @@ export function ActivitiesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [load, setLoad] = useState<LoadPoint[] | null>(null);
   const [garmin, setGarmin] = useState<GarminStatus | null>(null);
-  const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState<"import" | "sync" | null>(null);
   const [confirmFull, setConfirmFull] = useState(false);
   const [fullSync, setFullSync] = useState<SyncProgress | null>(null);
@@ -59,7 +61,11 @@ export function ActivitiesPage() {
 
   const reload = useCallback(() => {
     // Une activité de plus que la page : indique s'il en reste à afficher.
-    Promise.all([api.activities(PAGE_SIZE + 1, undefined, 0, showHidden), api.load(), api.garminStatus()])
+    Promise.all([
+      activitiesApi.activities(PAGE_SIZE + 1, undefined, 0, showHidden),
+      activitiesApi.load(),
+      accountsApi.garminStatus(),
+    ])
       .then(([a, l, g]) => {
         setActivities(a.slice(0, PAGE_SIZE));
         setHasMore(a.length > PAGE_SIZE);
@@ -73,7 +79,7 @@ export function ActivitiesPage() {
 
   // Synchro complète en tâche de fond côté serveur : on suit son avancement (même après avoir quitté la page).
   useEffect(() => {
-    api
+    activitiesApi
       .garminSyncAllStatus()
       .then((p) => setFullSync(p.phase ? p : null))
       .catch(() => {});
@@ -82,7 +88,7 @@ export function ActivitiesPage() {
   useEffect(() => {
     if (!fullSync?.running) return;
     const timer = setInterval(() => {
-      api
+      activitiesApi
         .garminSyncAllStatus()
         .then((p) => {
           setFullSync(p);
@@ -95,7 +101,7 @@ export function ActivitiesPage() {
 
   // Import de fichier en tâche de fond côté serveur (un export complet prend plusieurs minutes).
   useEffect(() => {
-    api
+    activitiesApi
       .importStatus()
       .then((p) => setImportJob(p.running ? p : null))
       .catch(() => {});
@@ -104,19 +110,12 @@ export function ActivitiesPage() {
   useEffect(() => {
     if (!importJob?.running) return;
     const timer = setInterval(() => {
-      api
+      activitiesApi
         .importStatus()
         .then((p) => {
           if (p.running) return setImportJob(p);
           setImportJob(null);
-          setMessage(
-            p.error
-              ? { kind: "error", text: p.error }
-              : {
-                  kind: "success",
-                  text: `${p.imported ?? 0} activité(s) importée(s)${p.skipped ? `, ${p.skipped} fichier(s) ignoré(s)` : ""}.`,
-                },
-          );
+          setMessage(importResult(p));
           reload();
         })
         .catch(() => {});
@@ -128,7 +127,7 @@ export function ActivitiesPage() {
     const shown = activities ?? [];
     setLoadingMore(true);
     try {
-      const next = await api.activities(PAGE_SIZE + 1, undefined, shown.length, showHidden);
+      const next = await activitiesApi.activities(PAGE_SIZE + 1, undefined, shown.length, showHidden);
       setActivities([...shown, ...next.slice(0, PAGE_SIZE)]);
       setHasMore(next.length > PAGE_SIZE);
     } catch (e) {
@@ -142,7 +141,7 @@ export function ActivitiesPage() {
     setConfirmFull(false);
     setMessage(null);
     try {
-      setFullSync(await api.garminSyncAll());
+      setFullSync(await activitiesApi.garminSyncAll());
     } catch (e) {
       setMessage({ kind: "error", text: errorMessage(e) });
     }
@@ -155,7 +154,7 @@ export function ActivitiesPage() {
     setBusy("import");
     setMessage(null);
     try {
-      setImportJob(await api.importFile(file));
+      setImportJob(await activitiesApi.importFile(file));
     } catch (e) {
       setMessage({ kind: "error", text: errorMessage(e) });
     } finally {
@@ -167,7 +166,7 @@ export function ActivitiesPage() {
     setBusy("sync");
     setMessage(null);
     try {
-      const { imported } = await api.garminSync();
+      const { imported } = await activitiesApi.garminSync();
       setMessage({ kind: "success", text: `Synchro Garmin terminée : ${imported} activité(s) à jour.` });
       reload();
     } catch (e) {

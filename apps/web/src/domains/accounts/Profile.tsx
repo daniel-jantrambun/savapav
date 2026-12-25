@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { api, type GarminStatus } from "../api";
-import { useAuth, useUser } from "../auth";
-import { Alert, Button, Card, ConfirmDialog, errorMessage, Field, Spinner } from "../ui";
+import { Alert, Button, Card, ConfirmDialog, errorMessage, Field, Spinner } from "../../shared/ui";
+import { accountsApi, type GarminStatus } from "./api";
+import { useAuth, useUser } from "./auth";
 
 type Message = { kind: "error" | "success"; text: string } | null;
 
@@ -33,7 +33,7 @@ function ProfileCard() {
     event.preventDefault();
     try {
       setUser(
-        await api.updateMe({
+        await accountsApi.updateMe({
           display_name: name.trim(),
           hr_rest: Number(hrRest),
           hr_max: Number(hrMax),
@@ -94,7 +94,7 @@ function APIKeyCard() {
     setBusy(true);
     setMessage(null);
     try {
-      setUser(await api.regenerateApiKey());
+      setUser(await accountsApi.regenerateApiKey());
       setRevealed(true);
       setMessage({ kind: "success", text: "Nouvelle API key générée." });
     } catch (e) {
@@ -162,7 +162,7 @@ function GarminCard() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
-  const refresh = useCallback(() => api.garminStatus().then(setStatus), []);
+  const refresh = useCallback(() => accountsApi.garminStatus().then(setStatus), []);
 
   useEffect(() => {
     refresh().catch((e) => setMessage({ kind: "error", text: errorMessage(e) }));
@@ -183,7 +183,7 @@ function GarminCard() {
   const connect = (event: FormEvent) => {
     event.preventDefault();
     run(async () => {
-      const { status: result } = await api.garminConnect(email.trim(), password);
+      const { status: result } = await accountsApi.garminConnect(email.trim(), password);
       // Le mot de passe ne reste pas en mémoire dans la page une fois envoyé.
       setPassword("");
       if (result === "needs_mfa") {
@@ -201,7 +201,7 @@ function GarminCard() {
   const submitMfa = (event: FormEvent) => {
     event.preventDefault();
     run(async () => {
-      await api.garminMfa(code.trim());
+      await accountsApi.garminMfa(code.trim());
       setCode("");
       setStep("credentials");
       await refresh();
@@ -214,7 +214,7 @@ function GarminCard() {
 
   const disconnect = () =>
     run(async () => {
-      await api.garminDisconnect();
+      await accountsApi.garminDisconnect();
       await refresh();
     });
 
@@ -310,7 +310,7 @@ function DataCard() {
     setBusy(true);
     setMessage(null);
     try {
-      const { deleted } = await api.deleteActivities();
+      const { deleted } = await accountsApi.deleteActivities();
       setMessage({
         kind: "success",
         text: `${deleted} activité(s) supprimée(s) de l'application.`,
@@ -362,7 +362,7 @@ function PasswordCard() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      await api.changePassword(current, next);
+      await accountsApi.changePassword(current, next);
       setCurrent("");
       setNext("");
       setMessage({
@@ -370,7 +370,7 @@ function PasswordCard() {
         text: "Mot de passe modifié. Reconnectez-vous…",
       });
       // Le changement ferme toutes les sessions, celle-ci comprise : le prochain appel renvoie vers la connexion.
-      setTimeout(() => api.me().catch(() => {}), 1500);
+      setTimeout(() => accountsApi.me().catch(() => {}), 1500);
     } catch (e) {
       setMessage({ kind: "error", text: errorMessage(e) });
     }

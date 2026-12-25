@@ -1,6 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { dayLabel, parseDay } from "../../shared/format";
 import type { LoadPoint } from "./api";
-import { dayLabel, parseDay } from "./format";
 
 // Forme (CTL) et fatigue (ATL) : même unité, un seul axe. La forme du jour (TSB) est affichée à part.
 const SERIES = [

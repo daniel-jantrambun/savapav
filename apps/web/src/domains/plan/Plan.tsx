@@ -1,34 +1,26 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { dayLabel, duration, km, minutes, pace, swimPace, todayIso } from "../../shared/format";
+import { Markdown } from "../../shared/Markdown";
+import { SPORT_ORDER, SPORTS, type Sport } from "../../shared/sports";
+import { Alert, Button, buttonClass, Card, errorMessage, Spinner } from "../../shared/ui";
 import {
-  api,
   type BlockPlan,
   type BlockSession,
   type Plan,
   type PlanSummary,
+  planApi,
   type RacePlan,
   type Session,
-  type Sport,
-} from "../api";
+} from "./api";
 import {
   AXIS_LABELS,
   BLOCK_KIND_LABELS,
-  dayLabel,
   distanceLabel,
-  duration,
   GYM_FOCUS_LABELS,
   KIND_LABELS,
-  km,
-  minutes,
   PHASE_LABELS,
-  pace,
-  SPORT_ORDER,
-  SPORTS,
-  swimPace,
-  todayIso,
-} from "../format";
-import { Markdown } from "../Markdown";
-import { Alert, Button, buttonClass, Card, errorMessage, Spinner } from "../ui";
+} from "./format";
 
 const NARRATE_POLL_MS = 10_000;
 
@@ -50,7 +42,7 @@ export function PlanPage() {
   const selectedId = planId ? Number(planId) : plans?.[0]?.id;
 
   useEffect(() => {
-    api
+    planApi
       .plans()
       .then(setPlans)
       .catch((e) => setError(errorMessage(e)));
@@ -58,7 +50,7 @@ export function PlanPage() {
 
   const reload = useCallback(() => {
     if (selectedId === undefined) return;
-    api
+    planApi
       .plan(selectedId)
       .then(setPlan)
       .catch((e) => setError(errorMessage(e)));
@@ -99,7 +91,7 @@ export function PlanPage() {
   async function narrate() {
     if (!plan) return;
     try {
-      await api.narrate(plan.id);
+      await planApi.narrate(plan.id);
       reload();
     } catch (e) {
       setError(errorMessage(e));
@@ -111,7 +103,7 @@ export function PlanPage() {
     const name = planLabel(plans.find((p) => p.id === plan.id) ?? { ...plan, goal: plan.goal });
     if (!window.confirm(`Supprimer le plan « ${name} » et ses textes rédigés ? C'est définitif.`)) return;
     try {
-      await api.deletePlan(plan.id);
+      await planApi.deletePlan(plan.id);
       // On revient au plan le plus récent restant (ou à l'écran « Pas encore de plan »).
       setPlans(plans.filter((p) => p.id !== plan.id));
       setPlan(null);
@@ -302,7 +294,7 @@ function BlockHeader({
   async function nextBlock() {
     setBusy(true);
     try {
-      const next = await api.createBlock({
+      const next = await planApi.createBlock({
         focus: plan.goal.focus,
         sessions_per_week: plan.goal.sessions_per_week,
       });
