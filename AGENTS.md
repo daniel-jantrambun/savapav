@@ -18,7 +18,8 @@ python3.14 -m venv .venv && .venv/bin/pip install -e 'apps/api[dev]'   # macOS :
 .venv/bin/pytest apps/api/tests/test_planner.py -k nom_du_test          # un seul test
 .venv/bin/uvicorn coach.api:app --reload                                # API :8000, docs /api/docs
 cd apps/web && npm install && npm run dev                               # front :5173 (npm, pas pnpm)
-cd apps/web && npm run lint && npm run build
+cd apps/web && npm run lint && npm test && npm run build   # tests : src/**/*.test.ts(x), Vitest
+cd apps/web && npx vitest run src/format.test.ts -t "parseTime"   # un seul test
 ```
 
 ## Règles d'or

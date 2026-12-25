@@ -20,3 +20,4 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 | [0013](0013-migrations-yoyo.md) | Migrations de schéma avec yoyo | acceptée |
 | [0014](0014-code-ecrit-par-les-agents.md) | Le code est écrit uniquement par les agents | acceptée |
 | [0015](0015-monorepo-apps.md) | Les applications regroupées sous `apps/` | acceptée |
+| [0016](0016-tests-front-vitest.md) | Tests du front avec Vitest | acceptée |

@@ -86,8 +86,10 @@ export const GYM_FOCUS_LABELS: Record<NonNullable<BlockSession["focus"]>, string
 };
 
 export function minutes(value: number): string {
-  const h = Math.floor(value / 60);
-  const m = Math.round(value % 60);
+  // Arrondir avant de séparer heures et minutes : sinon 119,6 min donnerait « 1h60 ».
+  const total = Math.round(value);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`;
 }
 
