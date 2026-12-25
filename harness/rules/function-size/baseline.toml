@@ -1,0 +1,187 @@
+# Fonctions qui dépassaient les limites à l'arrivée de la règle (ADR 0019). Cette liste ne peut que rétrécir :
+# ni ajout, ni hausse. Après avoir découpé une fonction : harness/rules/function-size/check.sh --tighten
+# lines / complexity : maximum toléré ; absent = la limite normale s'applique.
+
+[[function]]
+file = "apps/api/src/coach/api.py"
+name = "create_app"
+lines = 445
+complexity = 99
+
+[[function]]
+file = "apps/api/src/coach/cli.py"
+name = "main"
+lines = 156
+complexity = 26
+
+[[function]]
+file = "apps/api/src/coach/db.py"
+name = "_apply_migrations"
+lines = 57
+
+[[function]]
+file = "apps/api/src/coach/efforts.py"
+name = "best_efforts"
+complexity = 12
+
+[[function]]
+file = "apps/api/src/coach/multisport.py"
+name = "_assign_days"
+complexity = 11
+
+[[function]]
+file = "apps/api/src/coach/multisport.py"
+name = "_session"
+complexity = 11
+
+[[function]]
+file = "apps/api/src/coach/multisport.py"
+name = "build_block"
+lines = 65
+complexity = 12
+
+[[function]]
+file = "apps/api/src/coach/planner.py"
+name = "build_plan"
+lines = 55
+
+[[function]]
+file = "apps/api/src/coach/sports.py"
+name = "analyze"
+lines = 52
+
+[[function]]
+file = "apps/api/src/coach/sports.py"
+name = "category_stats"
+lines = 57
+
+[[function]]
+file = "apps/web/src/App.tsx"
+name = "App"
+lines = 77
+
+[[function]]
+file = "apps/web/src/LoadChart.tsx"
+name = "LoadChart"
+lines = 173
+
+[[function]]
+file = "apps/web/src/Markdown.tsx"
+name = "parseMarkdown"
+complexity = 24
+
+[[function]]
+file = "apps/web/src/Performance.tsx"
+name = "PerformanceBody"
+lines = 123
+
+[[function]]
+file = "apps/web/src/Performance.tsx"
+name = "PerformanceCard"
+lines = 62
+
+[[function]]
+file = "apps/web/src/charts.tsx"
+name = "BarChart"
+lines = 92
+
+[[function]]
+file = "apps/web/src/charts.tsx"
+name = "DotChart"
+lines = 109
+
+[[function]]
+file = "apps/web/src/charts.tsx"
+name = "LineChart"
+lines = 131
+
+[[function]]
+file = "apps/web/src/pages/Accounts.tsx"
+name = "AccountRow"
+lines = 131
+complexity = 16
+
+[[function]]
+file = "apps/web/src/pages/Accounts.tsx"
+name = "NewAccountCard"
+lines = 81
+
+[[function]]
+file = "apps/web/src/pages/Activities.tsx"
+name = "ActivitiesPage"
+lines = 268
+complexity = 30
+
+[[function]]
+file = "apps/web/src/pages/ActivityDetail.tsx"
+name = "ActivityDetailPage"
+lines = 294
+complexity = 46
+
+[[function]]
+file = "apps/web/src/pages/Graphs.tsx"
+name = "ActivityList"
+lines = 55
+
+[[function]]
+file = "apps/web/src/pages/Graphs.tsx"
+name = "GraphsPage"
+lines = 246
+complexity = 47
+
+[[function]]
+file = "apps/web/src/pages/Login.tsx"
+name = "LoginPage"
+lines = 53
+
+[[function]]
+file = "apps/web/src/pages/NewBlock.tsx"
+name = "NewBlockPage"
+lines = 187
+
+[[function]]
+file = "apps/web/src/pages/NewPlan.tsx"
+name = "NewPlanPage"
+lines = 128
+
+[[function]]
+file = "apps/web/src/pages/Plan.tsx"
+name = "BlockHeader"
+lines = 79
+
+[[function]]
+file = "apps/web/src/pages/Plan.tsx"
+name = "PlanPage"
+lines = 186
+complexity = 27
+
+[[function]]
+file = "apps/web/src/pages/Plan.tsx"
+name = "WeekCard"
+lines = 66
+
+[[function]]
+file = "apps/web/src/pages/Profile.tsx"
+name = "APIKeyCard"
+lines = 71
+
+[[function]]
+file = "apps/web/src/pages/Profile.tsx"
+name = "DataCard"
+lines = 53
+
+[[function]]
+file = "apps/web/src/pages/Profile.tsx"
+name = "GarminCard"
+lines = 146
+complexity = 17
+
+[[function]]
+file = "apps/web/src/pages/Profile.tsx"
+name = "ProfileCard"
+lines = 59
+
+[[function]]
+file = "apps/web/src/pages/Setup.tsx"
+name = "SetupPage"
+lines = 74
