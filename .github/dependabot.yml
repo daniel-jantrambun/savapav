@@ -1,0 +1,23 @@
+# Mises à jour des dépendances, jamais avant 10 jours (ADR 0018, règle harness/rules/deps-age).
+# Les correctifs de sécurité de Dependabot ignorent ce délai : la règle les bloque sans une exception explicite.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 10
+    groups:
+      web:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 10
+    groups:
+      api:
+        update-types: [minor, patch]

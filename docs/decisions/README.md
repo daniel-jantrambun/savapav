@@ -22,3 +22,4 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 | [0015](0015-monorepo-apps.md) | Les applications regroupées sous `apps/` | acceptée |
 | [0016](0016-tests-front-vitest.md) | Tests du front avec Vitest | acceptée |
 | [0017](0017-regles-executables-harness.md) | Les règles du dépôt sont exécutables, dans `harness/` | acceptée |
+| [0018](0018-age-minimal-dependances.md) | Dépendances verrouillées, publiées depuis au moins 10 jours | acceptée |

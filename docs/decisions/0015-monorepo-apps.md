@@ -12,7 +12,7 @@ config du dépôt, de la CI et du déploiement.
 
 - `apps/api/` : le backend Python, autonome (`pyproject.toml`, `yoyo.ini`, `src/coach/`, `tests/`).
 - `apps/web/` : le front, inchangé à l'intérieur.
-- À la racine : docs, CI, Dockerfile, compose, `.venv/` et `data/` (non versionnés).
+- À la racine : docs, CI, Dockerfile, compose et `data/` (non versionné) ; l'environnement Python est dans `apps/api/.venv/`.
 - Les commandes de l'app (`uvicorn`, `coach`) se lancent depuis la racine : `COACH_DATA_DIR` (`data`) et
   `COACH_WEB_DIR` (`apps/web/dist`) sont relatifs au répertoire courant. Ruff et yoyo se lancent depuis
   `apps/api/`, où est leur config ; les règles du dépôt (`harness/check.sh`) depuis la racine.

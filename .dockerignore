@@ -1,4 +1,5 @@
 .venv
+apps/api/.venv
 .git
 data
 ollama

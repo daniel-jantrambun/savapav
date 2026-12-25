@@ -13,9 +13,9 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-# Outils Python du dépôt (lint-imports…) : ceux du .venv local s'il existe, sinon ceux déjà dans le PATH (CI).
-if [ -d "$root/.venv/bin" ]; then
-  export PATH="$root/.venv/bin:$PATH"
+# Outils Python du dépôt (lint-imports…) : ceux de apps/api/.venv (uv sync --project apps/api).
+if [ -d "$root/apps/api/.venv/bin" ]; then
+  export PATH="$root/apps/api/.venv/bin:$PATH"
 fi
 
 export HARNESS_HEAD=${HARNESS_HEAD:-HEAD}

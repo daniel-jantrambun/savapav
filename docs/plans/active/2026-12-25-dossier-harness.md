@@ -1,7 +1,7 @@
 # Dossier `harness/` : les règles du dépôt, exécutables
 
 - **Statut** : validé, décisions prises le 2026-12-25 dans la PR n°6 (voir « Décisions »).
-  Étape 1 : faite (branche `feat/harness-cadre`).
+  Étape 1 : faite (PR n°7). Étape 2 : faite (branche `feat/harness-deps-age`).
 - **Demande** : un dossier `harness/` qui définit les règles du dépôt : pas de dépendance publiée depuis moins de
   10 jours, taille maximale des fonctions, découpage de `apps/web/src/` en dossiers (`domains`, …).
 

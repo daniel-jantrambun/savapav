@@ -1,0 +1,8 @@
+# Versions acceptées avant leurs 10 jours : seulement un correctif de sécurité urgent. Voir README.md.
+#
+# [[exception]]
+# ecosystem = "npm"            # ou "pypi"
+# name = "exemple"
+# version = "1.2.3"            # version exacte
+# reason = "CVE-2026-0000"
+# expires = 2026-12-31         # au-delà, l'exception ne s'applique plus : retirer l'entrée
