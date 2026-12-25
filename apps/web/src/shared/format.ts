@@ -6,6 +6,12 @@ export function minutes(value: number): string {
   return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`;
 }
 
+/** Minutes et secondes, sans heures : 4:05, 75:30. */
+export function mmss(seconds: number): string {
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
 export function swimPace(secondsPer100m: number): string {
   const s = Math.round(secondsPer100m);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}/100 m`;
