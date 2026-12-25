@@ -96,12 +96,6 @@ lines = 265
 complexity = 30
 
 [[function]]
-file = "apps/web/src/domains/activities/ActivityDetail.tsx"
-name = "ActivityDetailPage"
-lines = 294
-complexity = 46
-
-[[function]]
 file = "apps/web/src/domains/activities/ActivityList.tsx"
 name = "ActivityList"
 lines = 55
