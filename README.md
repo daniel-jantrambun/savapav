@@ -89,33 +89,34 @@ Générer une nouvelle clé révoque l'ancienne.
 
 Le schéma est géré par **yoyo-migrations** dans `apps/api/src/coach/migrations/`. Les migrations non appliquées sont
 exécutées automatiquement à la première ouverture de la base par le processus. Pour faire évoluer le schéma,
-créez une nouvelle migration (par exemple `cd apps/api && ../../.venv/bin/yoyo new --sql -m "add api key" src/coach/migrations`) ;
+créez une nouvelle migration (par exemple `cd apps/api && .venv/bin/yoyo new --sql -m "add api key" src/coach/migrations`) ;
 ne modifiez pas les migrations déjà appliquées. Les anciennes bases créées avant yoyo sont reconnues et leur
 historique actuel est enregistré sans rejouer leurs changements.
 
 ```bash
-python3.14 -m venv .venv && .venv/bin/pip install -e 'apps/api[dev]'
+brew install uv
+uv sync --project apps/api   # Python 3.12 et versions exactes de uv.lock, dans apps/api/.venv
 brew install libomp   # macOS : OpenMP pour XGBoost (sans lui, la prédiction garde la méthode simple)
-.venv/bin/pytest apps/api/tests
+apps/api/.venv/bin/pytest apps/api/tests
 ```
 
 ```bash
-.venv/bin/coach add-user benjamin --name Benjamin --admin   # ou via l'écran de premier lancement
+apps/api/.venv/bin/coach add-user benjamin --name Benjamin --admin   # ou via l'écran de premier lancement
 # Importer l'export complet Garmin ("Exporter vos données", le .zip tel quel)
-.venv/bin/coach import-fit --user benjamin ~/Downloads/garmin-export
+apps/api/.venv/bin/coach import-fit --user benjamin ~/Downloads/garmin-export
 # Ce que vous faites, sport par sport, puis un bloc multisport de 4 semaines (sport absent = non planifié)
-.venv/bin/coach analyze --user benjamin
-.venv/bin/coach block --user benjamin --sessions 8 --run vitesse --bike endurance --swim technique --gym force
+apps/api/.venv/bin/coach analyze --user benjamin
+apps/api/.venv/bin/coach block --user benjamin --sessions 8 --run vitesse --bike endurance --swim technique --gym force
 # Temps estimés (5 km → marathon), méthode retenue et son erreur mesurée, records
-.venv/bin/coach performance --user benjamin
+apps/api/.venv/bin/coach performance --user benjamin
 # Après mise à jour : relire les FIT déjà stockés (sous-sport, sessions vélo/course des fichiers multisport)
-.venv/bin/coach reimport --user benjamin
+apps/api/.venv/bin/coach reimport --user benjamin
 # Ou un plan vers une course : semi en 1h45, 4 sorties/semaine
-.venv/bin/coach plan --user benjamin --distance 21.1 --target 1:45:00 --race-date 2027-02-07 --runs 4
+apps/api/.venv/bin/coach plan --user benjamin --distance 21.1 --target 1:45:00 --race-date 2027-02-07 --runs 4
 # Faire rédiger la 1re semaine par le LLM (Ollama local : ollama pull qwen2.5:3b)
-.venv/bin/coach narrate --user benjamin 1 --week 0
+apps/api/.venv/bin/coach narrate --user benjamin 1 --week 0
 # API (docs sur http://localhost:8000/api/docs)
-.venv/bin/uvicorn coach.api:app --reload
+apps/api/.venv/bin/uvicorn coach.api:app --reload
 ```
 
 ```bash

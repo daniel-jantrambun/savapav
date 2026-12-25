@@ -12,12 +12,12 @@ corriger le harnais ([harness/](harness/README.md), docs, tests), pas seulement 
 Backend dans `apps/api/`, front dans `apps/web/`. Depuis la racine (sinon `data/` n'est pas trouvé) :
 
 ```bash
-python3.14 -m venv .venv && .venv/bin/pip install -e 'apps/api[dev]'   # macOS : brew install libomp (XGBoost)
+uv sync --project apps/api                                              # crée apps/api/.venv ; macOS : brew install libomp (XGBoost)
 harness/check.sh                                                        # règles du dépôt (harness/README.md)
-(cd apps/api && ../../.venv/bin/ruff check src tests)
-.venv/bin/pytest apps/api/tests
-.venv/bin/pytest apps/api/tests/test_planner.py -k nom_du_test          # un seul test
-.venv/bin/uvicorn coach.api:app --reload                                # API :8000, docs /api/docs
+(cd apps/api && .venv/bin/ruff check src tests)
+apps/api/.venv/bin/pytest apps/api/tests
+apps/api/.venv/bin/pytest apps/api/tests/test_planner.py -k nom_du_test # un seul test
+apps/api/.venv/bin/uvicorn coach.api:app --reload                       # API :8000, docs /api/docs
 cd apps/web && npm install && npm run dev                               # front :5173 (npm, pas pnpm)
 cd apps/web && npm run lint && npm test && npm run build   # tests : src/**/*.test.ts(x), Vitest
 cd apps/web && npx vitest run src/format.test.ts -t "parseTime"   # un seul test
@@ -31,7 +31,9 @@ cd apps/web && npx vitest run src/format.test.ts -t "parseTime"   # un seul test
 4. `api.py` et `cli.py` passent par `service.py` ; les modules de calcul ne touchent ni base, ni config, ni réseau.
 5. Schéma : nouvelle migration yoyo, jamais de modification d'une migration existante.
 6. Tests sur base temporaire (fixtures de `apps/api/tests/test_api.py`), jamais dans `data/`.
-7. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
+7. Dépendances : `npm install` ou `uv add --project apps/api` ; jamais une version publiée depuis moins de 10 jours
+   ([deps-age](harness/rules/deps-age/README.md)).
+8. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
 
 ## Où chercher
 

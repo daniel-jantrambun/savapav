@@ -27,7 +27,7 @@ dependencies = [
     "opentelemetry-instrumentation-requests>=0.67b0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "import-linter>=2.1"]
 
 [project.scripts]
@@ -36,6 +36,10 @@ coach = "coach.cli:main"
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
+
+# Pas de version publiée depuis moins de 10 jours (harness/rules/deps-age, ADR 0018).
+[tool.uv]
+exclude-newer = "10 days"
 
 [tool.setuptools.packages.find]
 where = ["src"]

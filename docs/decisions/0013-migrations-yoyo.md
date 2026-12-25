@@ -8,7 +8,7 @@
 Le schéma est géré par yoyo-migrations dans `apps/api/src/coach/migrations/`. Les migrations en attente sont appliquées
 automatiquement à la première ouverture de la base par le processus (`db.connect()`).
 
-- Nouvelle migration, depuis `apps/api/` : `../../.venv/bin/yoyo new --sql -m "description" src/coach/migrations`.
+- Nouvelle migration, depuis `apps/api/` : `.venv/bin/yoyo new --sql -m "description" src/coach/migrations`.
 - Une migration déjà appliquée n'est jamais modifiée.
 
 ## Conséquences

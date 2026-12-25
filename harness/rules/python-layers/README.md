@@ -15,4 +15,4 @@
 **Comment corriger** : le nom du contrat en échec le dit. En général, passer par `service.py`, ou recevoir les
 données en paramètres au lieu de les lire.
 
-**Lancement** : `harness/check.sh python-layers`. Demande le paquet installé (`pip install -e 'apps/api[dev]'`).
+**Lancement** : `harness/check.sh python-layers`. Demande le paquet installé (`uv sync --project apps/api`).
