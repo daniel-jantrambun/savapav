@@ -1,6 +1,7 @@
 # Regrouper `src/` et `web/` sous `apps/`
 
-- **Statut** : réalisé sur la branche `refactor/apps-monorepo`, PR à ouvrir
+- **Statut** : terminé, PR n°2 mergée le 2026-12-25. Le déploiement de ce merge a échoué à cause d'OpenTelemetry 1.46
+  (sans lien avec le déplacement), corrigé par la PR n°3.
 - **Demande** : regrouper le backend et le front sous un répertoire `apps/`.
 - **Prérequis** : merger d'abord la PR du harnais (AGENTS.md, docs/, lint-imports, vérification d'auteur), pour
   ne pas mélanger les deux changements.
