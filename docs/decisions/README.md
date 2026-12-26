@@ -28,3 +28,4 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 | [0021](0021-un-worktree-par-tache.md) | Un worktree git par tâche | acceptée |
 | [0022](0022-boutons-de-taille-stable.md) | Les boutons gardent leur taille quand leur contenu change | acceptée |
 | [0023](0023-toasts-pour-les-actions.md) | Le résultat d'une action s'affiche dans un toast | acceptée |
+| [0024](0024-sql-dans-repositories.md) | Le SQL dans `repositories/`, écrit à la main, avec des lignes typées | acceptée |
