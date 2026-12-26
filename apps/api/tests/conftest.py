@@ -7,6 +7,7 @@ import pytest
 from coach import auth
 from coach.config import load_settings
 from coach.db import connect
+from coach.repositories import activities
 
 PASSWORD = "correct horse battery"
 
@@ -43,3 +44,14 @@ def alice(conn):
 @pytest.fixture
 def bob(conn):
     return auth.authenticate(conn, "bob", PASSWORD)
+
+
+def upsert_activity(conn, activity: dict) -> None:
+    activities.upsert(conn, activity["user_id"], activity)
+
+
+def add_activity(conn, user: dict, id_: str, **fields) -> None:
+    """Course de 5 km en 30 min, sauf champs précisés."""
+    upsert_activity(conn, {"user_id": user["id"], "id": id_, "source": "fit", "sport": "running",
+                           "start_time": "2026-12-01T07:00:00+00:00", "duration_s": 1800, "distance_m": 5000, **fields})
+    conn.commit()

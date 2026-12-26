@@ -17,7 +17,9 @@ from coach.llm import narrate_week
 from coach.load import daily_loads, fitness_series, recent_weekly_km
 from coach.multisport import Preferences, build_block, validate_block
 from coach.planner import Goal, build_plan, validate_plan
+from coach.repositories import activities as activities_repo
 from coach.repositories import plans
+from coach.rows import ActivityRow
 from coach.sports import analyze, category, category_stats, stats_start, weeks_since
 from coach.telemetry import tracer
 
@@ -28,25 +30,9 @@ class InvalidPlan(Exception):
     pass
 
 
-def activities(conn, user_id: int, limit: int | None = None, since: date | None = None, category: str | None = None,
-               hidden: bool = True) -> list[dict]:
+def activities(conn: Connection, user_id: int, since: date | None = None, hidden: bool = True) -> list[ActivityRow]:
     """`hidden` : inclure les activités masquées (oui par défaut : la charge et les plans en tiennent compte)."""
-    sql = "SELECT * FROM activities WHERE user_id = ?"
-    params: tuple = (user_id,)
-    if not hidden:
-        sql += " AND hidden = 0"
-    if since is not None:
-        # start_time est stocké en ISO UTC : la comparaison de chaînes avec « AAAA-MM-JJ » suffit.
-        sql += " AND start_time >= ?"
-        params += (since.isoformat(),)
-    if category is not None:
-        sql += " AND category = ?"
-        params += (category,)
-    sql += " ORDER BY start_time DESC"
-    if limit:
-        sql += " LIMIT ?"
-        params += (limit,)
-    return [{**dict(r), "hidden": bool(r["hidden"])} for r in conn.execute(sql, params)]
+    return activities_repo.find(conn, user_id, since, hidden)
 
 
 # Enchaînements nommés ; les autres fichiers à plusieurs disciplines sont des « multisport ».
@@ -61,13 +47,7 @@ def multisport_groups(conn, user_id: int) -> dict[str, dict]:
     """Par identifiant d'activité, la séance multisport (triathlon...) dont elle fait partie. Les disciplines d'un
     fichier FIT multisport sont importées comme des activités distinctes partageant le même fichier."""
     groups: dict[str, list[dict]] = {}
-    for row in conn.execute(
-        """SELECT id, file_path, sport, sub_sport FROM activities WHERE user_id = ? AND file_path IN (
-               SELECT file_path FROM activities WHERE user_id = ? AND file_path IS NOT NULL
-               GROUP BY file_path HAVING COUNT(*) > 1)
-           ORDER BY file_path, start_time""",
-        (user_id, user_id),
-    ):
+    for row in activities_repo.sharing_a_file(conn, user_id):
         groups.setdefault(row["file_path"], []).append(
             {"id": row["id"], "category": category(row["sport"], row["sub_sport"])}
         )
@@ -94,60 +74,51 @@ def activities_with_category(conn, user_id: int, cat: str | None = None, limit: 
     rows = rows[offset:]
     return _with_multisport(conn, user_id, rows[:limit] if limit else rows)
 
-def activities_with_category_and_weeks(conn, user_id: int, cat: str | None,
-                             weeks: int , limit: int | None = None, hidden: bool = False) -> list[dict]:
-    ## Récupère les activités d'un utilisateur sur un nombre de semaines donné.
+
+def activities_with_category_and_weeks(conn: Connection, user_id: int, cat: str, weeks: int,
+                                       limit: int | None = None, hidden: bool = False) -> list[dict]:
+    """Activités d'une catégorie sur `weeks` semaines (0 : tout l'historique), les `limit` plus récentes."""
     since = stats_start(date.today(), weeks) if weeks else None
     rows = [
-        {**a, "category": category(a["sport"], a.get("sub_sport"))}
-        for a in activities(conn, user_id, limit=limit, since=since, hidden=hidden)
+        {**a, "category": cat} for a in activities(conn, user_id, since=since, hidden=hidden)
+        if category(a["sport"], a["sub_sport"]) == cat
     ]
-    logging.info(f"activities_with_category_and_weeks: user_id={user_id}, cat={cat}, weeks={weeks}, "
-                 f"limit={limit}, rows={len(rows)}")
-    # Filtre par catégorie
-    rows = [a for a in rows if a["category"] == cat]
-    logging.info(f"activities_with_category_and_weeks: after cat filter - limit={limit}, rows={len(rows)}")
-
-    return _with_multisport(conn, user_id, rows)
+    return _with_multisport(conn, user_id, rows[:limit] if limit else rows)
 
 
 def set_hidden(conn, user_id: int, activity_id: str, hidden: bool) -> bool:
     """Masque ou réaffiche une activité. Faux si elle n'existe pas (ou appartient à un autre)."""
-    changed = conn.execute(
-        "UPDATE activities SET hidden = ? WHERE user_id = ? AND id = ?", (int(hidden), user_id, activity_id)
-    ).rowcount
+    changed = activities_repo.set_hidden(conn, user_id, activity_id, hidden)
     conn.commit()
-    return changed > 0
+    return changed
 
 
 def delete_activities(conn, user_id: int) -> int:
     """Vide les activités de l'utilisateur en base. Les fichiers FIT restent sur le disque : la prochaine
     synchro Garmin réimporte ceux qu'elle a téléchargés."""
-    deleted = conn.execute("DELETE FROM activities WHERE user_id = ?", (user_id,)).rowcount
+    deleted = activities_repo.delete_all(conn, user_id)
     conn.commit()
     return deleted
 
 
 def activity_detail(conn, user: dict, activity_id: str) -> dict | None:
-    row = conn.execute("SELECT * FROM activities WHERE user_id = ? AND id = ?", (user["id"], activity_id)).fetchone()
-    if row is None:
+    activity = activities_repo.get(conn, user["id"], activity_id)
+    if activity is None:
         return None
-    a = {**dict(row), "hidden": bool(row["hidden"])}
-    cat = category(a["sport"], a.get("sub_sport"))
-    a.pop("file_path")  # chemin sur le NAS : inutile côté interface
-    a["multisport"] = multisport_groups(conn, user["id"]).get(activity_id)
-    return {**a, "category": cat, **fit_detail(dict(row), cat, user["hr_rest"], user["hr_max"])}
+    cat = category(activity["sport"], activity["sub_sport"])
+    return {
+        **{k: v for k, v in activity.items() if k != "file_path"},  # chemin sur le NAS : inutile côté interface
+        "multisport": multisport_groups(conn, user["id"]).get(activity_id),
+        "category": cat,
+        **fit_detail(activity, cat, user["hr_rest"], user["hr_max"]),
+    }
 
 
 def first_days(conn, user_id: int, hidden: bool = False) -> dict[str, date]:
     """Date de la toute première activité de chaque type (masquées comprises si `hidden`)."""
     firsts: dict[str, date] = {}
-    for sport, sub_sport, first in conn.execute(
-        "SELECT sport, sub_sport, MIN(start_time) FROM activities WHERE user_id = ?"
-        f"{'' if hidden else ' AND hidden = 0'} GROUP BY sport, sub_sport",
-        (user_id,),
-    ):
-        cat, day = category(sport, sub_sport), date.fromisoformat(first[:10])
+    for row in activities_repo.first_by_sport(conn, user_id, hidden):
+        cat, day = category(row["sport"], row["sub_sport"]), date.fromisoformat(row["first_start"][:10])
         firsts[cat] = min(firsts.get(cat, day), day)
     return firsts
 
@@ -270,12 +241,7 @@ def narrate_plan(conn: Connection, settings: Settings, user_id: int, plan_id: in
 
 def _performance_key(conn, user: dict, today: date) -> tuple:
     """Change dès que les activités, leurs meilleurs efforts ou les FC du profil changent."""
-    row = conn.execute(
-        "SELECT COUNT(*), MAX(start_time), SUM(hidden), SUM(efforts_version IS NOT NULL) FROM activities"
-        " WHERE user_id = ?",
-        (user["id"],),
-    ).fetchone()
-    return (*tuple(row), user["hr_rest"], user["hr_max"], today)
+    return (*activities_repo.fingerprint(conn, user["id"]), user["hr_rest"], user["hr_max"], today)
 
 
 _predictors: dict[int, tuple[tuple, performance.Predictor]] = {}

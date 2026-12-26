@@ -32,8 +32,8 @@ def list_activities(u: User, conn: Conn, limit: int = 50, category: str | None =
 
 
 @router.get("/activities/category")
-def list_activities_by_category(user: User, conn: Conn, limit: int = 50, category: str | None = None,
-                                weeks: int = 26, hidden: bool = False):
+def list_activities_by_category(user: User, conn: Conn, category: str, limit: int = 50, weeks: int = 26,
+                                hidden: bool = False):
     return service.activities_with_category_and_weeks(conn, user["id"], category, weeks, limit, hidden)
 
 

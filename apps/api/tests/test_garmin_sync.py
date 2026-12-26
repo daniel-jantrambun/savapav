@@ -3,13 +3,14 @@ import io
 import zipfile
 
 import pytest
+from conftest import upsert_activity
 from fastapi.testclient import TestClient
 from garminconnect.exceptions import GarminConnectTooManyRequestsError
 
 from coach import auth
 from coach.api import create_app
 from coach.config import load_settings
-from coach.db import connect, upsert_activity
+from coach.db import connect
 from coach.ingest import garmin
 from coach.ingest.fit_files import import_directory
 

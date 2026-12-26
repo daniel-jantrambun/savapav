@@ -13,6 +13,7 @@ from pathlib import Path
 
 import fitdecode
 
+from coach.rows import ActivityRow
 from coach.sports import BIKE, RUN, SWIM
 
 MAX_POINTS = 500
@@ -175,7 +176,7 @@ def hr_zone_times(records: list[dict], hr_rest: int, hr_max: int) -> list[dict]:
     return [{**z, "seconds": round(s)} for z, s in zip(zones, seconds, strict=True)]
 
 
-def detail(activity: dict, category: str, hr_rest: int, hr_max: int) -> dict:
+def detail(activity: ActivityRow, category: str, hr_rest: int, hr_max: int) -> dict:
     """Courbes et découpages d'une activité. `streams` vaut None (avec `unavailable`) si le FIT est illisible."""
     if not activity.get("file_path"):
         return {"streams": None, "unavailable": "Pas de fichier FIT pour cette activité"}

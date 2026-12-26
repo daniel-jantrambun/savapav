@@ -163,7 +163,7 @@ def test_file_import_runs_in_background(settings, conn):
 
 
 def test_delete_activities_only_touches_own_rows(settings, conn):
-    from coach.db import upsert_activity
+    from conftest import upsert_activity
 
     for name in ("alice", "bob"):
         user_id = auth.authenticate(conn, name, PASSWORD)["id"]
@@ -180,8 +180,9 @@ def test_delete_activities_only_touches_own_rows(settings, conn):
 def test_stats_all_history_starts_at_first_activity(settings, conn):
     from datetime import date
 
+    from conftest import upsert_activity
+
     from coach import service
-    from coach.db import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     alice = client_for(settings, "alice")
@@ -212,8 +213,9 @@ def test_stats_all_history_starts_at_first_activity(settings, conn):
 def test_stats_grouping_can_be_forced(settings, conn):
     from datetime import date
 
+    from conftest import upsert_activity
+
     from coach import service
-    from coach.db import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     for id_, day in (("a", "2025-10-15"), ("b", "2026-10-06"), ("c", "2026-10-08")):
@@ -238,7 +240,7 @@ def test_stats_grouping_can_be_forced(settings, conn):
 
 
 def test_hidden_activities_are_filtered_unless_requested(settings, conn):
-    from coach.db import upsert_activity
+    from conftest import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     for id_, day in (("old", "2026-09-01"), ("new", "2026-10-01")):
@@ -267,7 +269,7 @@ def test_hidden_activities_are_filtered_unless_requested(settings, conn):
 
 
 def test_multisport_sessions_are_grouped_by_file(settings, conn):
-    from coach.db import upsert_activity
+    from conftest import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     legs = [("fit:tri", "swimming", "07:00"), ("fit:tri:2", "cycling", "07:30"), ("fit:tri:4", "running", "09:00")]
@@ -293,8 +295,9 @@ def test_multisport_sessions_are_grouped_by_file(settings, conn):
 def test_performance_scans_then_predicts_and_checks_goal(settings, conn):
     from datetime import date, timedelta
 
+    from conftest import upsert_activity
+
     from coach import efforts
-    from coach.db import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     today = date.today()
@@ -340,8 +343,9 @@ def test_performance_scans_then_predicts_and_checks_goal(settings, conn):
 
 
 def test_scan_clears_efforts_of_activities_that_are_not_runs(conn):
+    from conftest import upsert_activity
+
     from coach import efforts
-    from coach.db import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     # Vélo enregistré comme course : 13,8 km en 30 min (7,7 m/s), avec un effort calculé par une version précédente.
@@ -516,7 +520,7 @@ BLOCK = {"focus": {"run": "vitesse", "bike": "endurance", "gym": "force"}, "sess
 def test_analysis_and_multisport_block(settings, conn):
     from datetime import date, timedelta
 
-    from coach.db import upsert_activity
+    from conftest import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     for k in range(1, 20, 2):
@@ -592,7 +596,7 @@ def test_delete_plan(settings, conn):
 
 
 def test_activity_detail_and_stats_are_per_user(settings, conn):
-    from coach.db import upsert_activity
+    from conftest import upsert_activity
 
     alice_id = auth.authenticate(conn, "alice", PASSWORD)["id"]
     upsert_activity(conn, {"user_id": alice_id, "id": "fit:abc", "source": "fit", "sport": "cycling",

@@ -1,6 +1,6 @@
 # Le SQL dans `repositories/`, avec des lignes typées
 
-- **Statut** : en cours. Étape 1 : faite (PR n°24). Étape 2 : faite.
+- **Statut** : en cours. Étape 1 : faite (PR n°24). Étape 2 : faite (PR n°25). Étape 3 : faite.
 - **Décision** : [ADR 0024](../../decisions/0024-sql-dans-repositories.md)
 - **Objectif** : tout le SQL du backend dans `coach/repositories/`, typé et vérifié, sans changer le comportement de
   l'API ni de la CLI (sauf la correction de l'étape 3).
@@ -92,11 +92,10 @@ fonction n'est pas couverte, puis déplacement sans changer le SQL.
 ### 3. Activités et meilleurs efforts
 
 - `repositories/activities.py` : SQL de `service.py`, `efforts.py`, `fit_files.py`, et `db.upsert_activity`.
-- `GET /activities/category` sans `category` renvoie toujours une liste vide : décider s'il faut rendre le paramètre
-  obligatoire.
+- `GET /activities/category` sans `category` renvoyait toujours une liste vide : le paramètre devient obligatoire (422).
 - Supprimer le paramètre `category` inutilisable de `service.activities()`.
-- Corriger `limit` dans `GET /activities/category` : l'appliquer après le filtre par catégorie. Seul changement de
-  comportement du plan, avec un test qui échoue avant.
+- Corriger `limit` dans `GET /activities/category` : l'appliquer après le filtre par catégorie. Avec le point
+  précédent, seuls changements de comportement du plan, chacun avec un test qui échoue avant.
 - **Fini quand** : plus aucun SQL dans `service.py` (hors clé d'API et profil, étape 4), `efforts.py` et `fit_files.py`.
 
 ### 4. Comptes et sessions
@@ -130,6 +129,10 @@ fonction n'est pas couverte, puis déplacement sans changer le SQL.
 
 ## Décisions prises en cours de route
 
+- 2026-12-26 : `category` est obligatoire dans `GET /activities/category` ; le front l'envoyait déjà toujours.
+- 2026-12-26 : `service.activities()` perd aussi son paramètre `limit` : appliqué en SQL avant le calcul de la
+  catégorie, il était la cause du défaut, et plus personne ne s'en sert.
+- 2026-12-26 : `upsert` reçoit `user_id` à part, comme les autres fonctions, et non plus dans le dictionnaire.
 - 2026-12-26 : `plan_texts` est lu et écrit à travers `plans`, pour filtrer par utilisateur. Si le plan est supprimé
   pendant la rédaction, elle s'arrête avec une `KeyError` (avant : une erreur de clé étrangère).
 - 2026-12-26 : `python-layers` interdit aussi à `api/` et `cli.py` d'importer un repository.
