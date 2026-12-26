@@ -46,6 +46,23 @@ export function Button({ variant = "primary", className = "", ...props }: Button
   return <button type="button" className={`${buttonClass(variant)} ${className}`} {...props} />;
 }
 
+type ChipProps = { active: boolean; onClick: () => void; children: ReactNode };
+
+/** Bouton d'un choix parmi plusieurs (période, sport…), mis en avant quand il est retenu. */
+export function Chip({ active, onClick, children }: ChipProps) {
+  const styles = active ? "border-accent bg-accent text-accent-ink" : "border-border bg-surface text-ink";
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-10 rounded-lg border px-3 text-sm ${styles}`}
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * Libellé de bouton qui change (« Enregistrer » → « Envoi… ») sans changer la taille du bouton : tous les libellés
  * sont superposés, un seul est visible, et le plus long fixe la largeur. `shown` : indice du libellé affiché.

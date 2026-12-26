@@ -1,14 +1,8 @@
 import type { ReactNode } from "react";
-import { Checkbox } from "../../../shared/ui";
+import { Checkbox, Chip } from "../../../shared/ui";
 import type { Category } from "../api";
 import { CATEGORIES, CATEGORY_ORDER } from "../format";
 import { canGroup, GROUPINGS, type NextChoice, PERIODS } from "./choices";
-
-function chipClass(active: boolean): string {
-  return `min-h-10 rounded-lg border px-3 text-sm ${
-    active ? "border-accent bg-accent text-accent-ink" : "border-border bg-surface text-ink"
-  }`;
-}
 
 type ChipsProps<T> = {
   legend: string;
@@ -22,15 +16,9 @@ function Chips<T extends string | number>({ legend, options, selected, onSelect 
     <fieldset className="flex flex-wrap gap-2">
       <legend className="sr-only">{legend}</legend>
       {options.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={value === selected}
-          onClick={() => onSelect(value)}
-          className={chipClass(value === selected)}
-        >
+        <Chip key={value} active={value === selected} onClick={() => onSelect(value)}>
           {label}
-        </button>
+        </Chip>
       ))}
     </fieldset>
   );
