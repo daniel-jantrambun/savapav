@@ -15,12 +15,14 @@ export function usePlan() {
   const [error, setError] = useState<string | null>(null);
   const selectedId = planId ? Number(planId) : plans?.[0]?.id;
 
+  // Rechargée à chaque changement de plan : la page reste montée, et le plan ouvert peut venir d'être créé.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: planId ne sert qu'à relancer le chargement.
   useEffect(() => {
     planApi
       .plans()
       .then(setPlans)
       .catch((e) => setError(errorMessage(e)));
-  }, []);
+  }, [planId]);
 
   const reload = useCallback(() => {
     if (selectedId === undefined) return;
