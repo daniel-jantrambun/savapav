@@ -1,6 +1,6 @@
 # Le SQL dans `repositories/`, avec des lignes typées
 
-- **Statut** : à faire
+- **Statut** : en cours. Étape 1 : faite.
 - **Décision** : [ADR 0024](../../decisions/0024-sql-dans-repositories.md)
 - **Objectif** : tout le SQL du backend dans `coach/repositories/`, typé et vérifié, sans changer le comportement de
   l'API ni de la CLI (sauf la correction de l'étape 3).
@@ -92,6 +92,8 @@ fonction n'est pas couverte, puis déplacement sans changer le SQL.
 ### 3. Activités et meilleurs efforts
 
 - `repositories/activities.py` : SQL de `service.py`, `efforts.py`, `fit_files.py`, et `db.upsert_activity`.
+- `GET /activities/category` sans `category` renvoie toujours une liste vide : décider s'il faut rendre le paramètre
+  obligatoire.
 - Supprimer le paramètre `category` inutilisable de `service.activities()`.
 - Corriger `limit` dans `GET /activities/category` : l'appliquer après le filtre par catégorie. Seul changement de
   comportement du plan, avec un test qui échoue avant.
@@ -130,4 +132,5 @@ fonction n'est pas couverte, puis déplacement sans changer le SQL.
 
 - 2026-12-26 : mypy plutôt que pyright, car il s'installe avec uv sans dépendre de Node.
 - 2026-12-26 : mypy a sa propre étape, car ses 35 erreurs touchent 18 fichiers.
+- 2026-12-26 : la configuration de mypy est dans `harness/rules/python-types/`, comme celle d'import-linter.
 - 2026-12-26 : `rows.py` est dans le socle plutôt que dans `repositories/`, à cause de l'ADR 0004.

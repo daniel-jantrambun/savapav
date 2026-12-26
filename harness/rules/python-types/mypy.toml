@@ -1,0 +1,15 @@
+# Vérification des types du backend (mypy), lancée par harness/rules/python-types/check.sh.
+# Pourquoi : docs/decisions/0024 ; comment corriger : README.md.
+[tool.mypy]
+python_version = "3.12"
+cache_dir = "apps/api/.mypy_cache"
+# Par défaut, mypy saute le corps des fonctions sans annotation : la plupart de celles qui lisent la base.
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unused_configs = true
+
+# Bibliothèques publiées sans types. Ne pas en ajouter une qui a des types : un import faux ne se verrait plus.
+[[tool.mypy.overrides]]
+module = ["fitdecode.*", "yoyo.*"]
+ignore_missing_imports = true

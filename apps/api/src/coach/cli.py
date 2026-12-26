@@ -36,6 +36,13 @@ def _user_id(conn, username: str) -> int:
     return row["id"]
 
 
+def _user(conn, username: str) -> dict:
+    user = auth.user_for_id(conn, _user_id(conn, username))
+    if user is None:  # supprimé entre les deux lectures
+        sys.exit(f"Utilisateur inconnu : {username}")
+    return user
+
+
 def _add_user(args, conn, settings) -> None:
     try:
         auth.create_user(conn, args.username, _ask_password(), args.name, is_admin=args.admin)
@@ -155,12 +162,12 @@ def _plan(args, conn, settings) -> None:
 
 
 def _analyze(args, conn, settings) -> None:
-    user = auth.user_for_id(conn, _user_id(conn, args.user))
+    user = _user(conn, args.user)
     print(json.dumps(service.analysis(conn, user, date.today()), ensure_ascii=False, indent=2))
 
 
 def _performance(args, conn, settings) -> None:
-    user = auth.user_for_id(conn, _user_id(conn, args.user))
+    user = _user(conn, args.user)
     scanned = efforts.scan_pending(conn, user["id"])
     print(f"{scanned} course(s) analysée(s)", file=sys.stderr)
     summary = service.performance_summary(conn, user, date.today())
@@ -169,7 +176,7 @@ def _performance(args, conn, settings) -> None:
 
 
 def _block(args, conn, settings) -> None:
-    user = auth.user_for_id(conn, _user_id(conn, args.user))
+    user = _user(conn, args.user)
     focus = {sport: getattr(args, sport) for sport in AXES if getattr(args, sport)}
     try:
         plan_id, plan = service.create_block(conn, user, Preferences(focus, args.sessions), date.today())
@@ -189,6 +196,8 @@ def _narrate(args, conn, settings) -> None:
     user_id = _user_id(conn, args.user)
     count = service.narrate_plan(conn, settings, user_id, args.plan_id, args.week)
     plan = service.get_plan(conn, user_id, args.plan_id)
+    if plan is None:  # supprimé pendant la rédaction
+        sys.exit(f"Plan inconnu : {args.plan_id}")
     print(json.dumps([w["text"] for w in plan["weeks"] if w["text"]], ensure_ascii=False, indent=2))
     print(f"{count} semaine(s) rédigée(s)")
 

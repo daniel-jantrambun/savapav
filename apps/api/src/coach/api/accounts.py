@@ -7,7 +7,16 @@ from fastapi import APIRouter, Cookie, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from coach import auth, service
-from coach.api.deps import SESSION_COOKIE, Conn, Ctx, NewUserIn, User, open_session, public_user
+from coach.api.deps import (
+    SESSION_COOKIE,
+    Conn,
+    Ctx,
+    NewUserIn,
+    User,
+    open_session,
+    public_user,
+    public_user_by_id,
+)
 
 logger = logging.getLogger("coach")
 
@@ -45,7 +54,7 @@ def setup(body: NewUserIn, response: Response, conn: Conn, ctx: Ctx):
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     open_session(response, conn, ctx, user_id)
-    return public_user(auth.user_for_id(conn, user_id))
+    return public_user_by_id(conn, user_id)
 
 
 @router.post("/login")
@@ -73,14 +82,14 @@ def me(user: User):
 @router.patch("/me")
 def update_me(body: ProfileIn, user: User, conn: Conn):
     service.update_profile(conn, user["id"], **body.model_dump())
-    return public_user(auth.user_for_id(conn, user["id"]))
+    return public_user_by_id(conn, user["id"])
 
 
 @router.patch("/me/apikey")
 def regenerate_api_key(user: User, conn: Conn):
     """Génère une nouvelle clé côté serveur ; l'ancienne cesse aussitôt de fonctionner."""
     service.regenerate_api_key(conn, user["id"])
-    return public_user(auth.user_for_id(conn, user["id"]))
+    return public_user_by_id(conn, user["id"])
 
 
 @router.post("/me/password", status_code=204)

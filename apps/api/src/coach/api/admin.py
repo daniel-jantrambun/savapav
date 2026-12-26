@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from coach import auth
-from coach.api.deps import Admin, Conn, Ctx, NewUserIn, public_user
+from coach.api.deps import Admin, Conn, Ctx, NewUserIn, public_user_by_id
 
 router = APIRouter()
 
@@ -28,7 +28,7 @@ def admin_create_user(body: NewUserIn, _: Admin, conn: Conn):
         raise HTTPException(409, str(e)) from e
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
-    return public_user(auth.user_for_id(conn, user_id))
+    return public_user_by_id(conn, user_id)
 
 
 @router.delete("/admin/users/{user_id}", status_code=204)

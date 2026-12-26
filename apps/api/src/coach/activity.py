@@ -162,7 +162,8 @@ def pool_splits(lengths: list, pool_length: float, records: list[dict], step_m: 
 def hr_zone_times(records: list[dict], hr_rest: int, hr_max: int) -> list[dict]:
     """Secondes passées dans chaque zone Z1..Z5, avec leurs bornes en bpm."""
     bpm = [round(hr_rest + b * (hr_max - hr_rest)) for b in HR_ZONE_BOUNDS] + [None]
-    zones = [{"zone": i + 1, "low": bpm[i] if i else None, "high": bpm[i + 1], "seconds": 0} for i in range(5)]
+    zones = [{"zone": i + 1, "low": bpm[i] if i else None, "high": bpm[i + 1]} for i in range(5)]
+    seconds = [0.0] * len(zones)
     for prev, cur in zip(records, records[1:], strict=False):
         if prev["hr"] is None:
             continue
@@ -170,10 +171,8 @@ def hr_zone_times(records: list[dict], hr_rest: int, hr_max: int) -> list[dict]:
         if 0 < dt <= MAX_GAP_S:
             hrr = (prev["hr"] - hr_rest) / (hr_max - hr_rest) if hr_max > hr_rest else 0
             zone = max(i for i, b in enumerate(HR_ZONE_BOUNDS) if hrr >= b or i == 0)
-            zones[zone]["seconds"] += dt
-    for z in zones:
-        z["seconds"] = round(z["seconds"])
-    return zones
+            seconds[zone] += dt
+    return [{**z, "seconds": round(s)} for z, s in zip(zones, seconds, strict=True)]
 
 
 def detail(activity: dict, category: str, hr_rest: int, hr_max: int) -> dict:

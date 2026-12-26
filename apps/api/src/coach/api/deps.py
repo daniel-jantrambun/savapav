@@ -94,6 +94,13 @@ def public_user(user: dict) -> dict:
             "is_admin": bool(user["is_admin"]), "api_key": user.get("api_key")}
 
 
+def public_user_by_id(conn, user_id: int) -> dict:
+    user = auth.user_for_id(conn, user_id)
+    if user is None:  # compte supprimé pendant la requête
+        raise HTTPException(404)
+    return public_user(user)
+
+
 def open_session(response: Response, conn, ctx: Context, user_id: int) -> None:
     response.set_cookie(
         SESSION_COOKIE, auth.create_session(conn, user_id), max_age=auth.SESSION_DAYS * 86400,

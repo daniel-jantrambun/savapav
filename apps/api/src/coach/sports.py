@@ -48,13 +48,13 @@ def _recent(activities, today: date, weeks: int, cat: str | None = None) -> list
 def _weekly(activities, today: date, weeks: int) -> list[tuple[int, float, float]]:
     """(séances, minutes, km) par semaine glissante, de la plus ancienne à la plus récente."""
     start = today - timedelta(weeks=weeks)
-    out = [[0, 0.0, 0.0] for _ in range(weeks)]
+    sessions, minutes, km = [0] * weeks, [0.0] * weeks, [0.0] * weeks
     for a in activities:
-        w = out[(_day(a) - start).days // 7]
-        w[0] += 1
-        w[1] += a["duration_s"] / 60
-        w[2] += (a["distance_m"] or 0) / 1000
-    return [tuple(w) for w in out]
+        w = (_day(a) - start).days // 7
+        sessions[w] += 1
+        minutes[w] += a["duration_s"] / 60
+        km[w] += (a["distance_m"] or 0) / 1000
+    return list(zip(sessions, minutes, km, strict=True))
 
 
 def baseline_minutes(weekly: list[tuple[int, float, float]]) -> int:
