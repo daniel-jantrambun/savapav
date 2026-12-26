@@ -32,6 +32,18 @@ Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook
 | [stable-buttons](rules/stable-buttons/) | Aucun bouton du front ne change de taille avec son contenu | plugin Biome | [ADR 0022](../docs/decisions/0022-boutons-de-taille-stable.md) |
 | [action-toasts](rules/action-toasts/) | Le résultat d'une action s'affiche dans un toast, pas dans une `Alert` | plugin Biome | [ADR 0023](../docs/decisions/0023-toasts-pour-les-actions.md) |
 
+## Skills de Claude Code
+
+Des enchaînements d'étapes, dans [.claude/skills/](../.claude/skills/). Une skill guide, une règle bloque : ce qui doit
+être garanti reste une règle ou un script.
+
+| Skill | Sert à |
+|---|---|
+| [`/pr`](../.claude/skills/pr/SKILL.md) | Pousser la branche, ouvrir la PR, attendre la CI |
+| [`/worktree-close`](../.claude/skills/worktree-close/SKILL.md) | Fermer le worktree après le merge, mettre `main` à jour |
+| [`/etape-plan`](../.claude/skills/etape-plan/SKILL.md) | Réaliser l'étape suivante d'un plan de `docs/plans/active` |
+| [`/refactor`](../.claude/skills/refactor/SKILL.md) | Découper du code sans changer son comportement |
+
 ## Ajouter une règle
 
 1. `rules/<règle>/check.sh` (exécutable, lancé depuis n'importe où, code de sortie non nul en cas d'échec) ;

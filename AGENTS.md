@@ -10,7 +10,8 @@ corriger le harnais ([harness/](harness/README.md), docs, tests), pas seulement 
 ## Commandes
 
 **Avant toute modification** : créer un worktree avec `harness/worktree.sh <branche>` et y travailler (Claude Code :
-`EnterWorktree` avec son `path`). Le dépôt principal reste sur `main`, intact ([worktree](harness/rules/worktree/README.md)).
+`EnterWorktree` avec son `path`). Après le merge : `harness/worktree-close.sh <branche>` (Claude Code : skill
+`/worktree-close`). Le dépôt principal reste sur `main`, intact ([worktree](harness/rules/worktree/README.md)).
 
 Backend dans `apps/api/`, front dans `apps/web/`. Depuis la racine (sinon `data/` n'est pas trouvé) :
 
@@ -47,6 +48,7 @@ cd apps/web && npx vitest run src/shared/format.test.ts -t "parseTime"   # un se
 | Besoin | Fichier |
 |---|---|
 | Règles du dépôt vérifiées automatiquement | [harness/README.md](harness/README.md) |
+| Étapes d'une PR, d'un plan, d'un découpage | [.claude/skills/](.claude/skills/) (skills de Claude Code, lisibles par tous) |
 | Organisation du code, couches, flux | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Pourquoi un choix a été fait | [docs/decisions/](docs/decisions/) (ADR, index dans le README) |
 | Règles d'une fonctionnalité | [docs/product/](docs/product/) |

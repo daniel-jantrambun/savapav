@@ -3,7 +3,7 @@
 #
 #   harness/worktree.sh feat/ma-tache   → .claude/worktrees/feat-ma-tache, dépendances installées
 #
-# Après le merge : git worktree remove .claude/worktrees/feat-ma-tache
+# Après le merge : harness/worktree-close.sh feat/ma-tache
 set -euo pipefail
 
 branch=${1:-}
