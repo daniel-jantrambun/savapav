@@ -1,5 +1,25 @@
 # Savapav
 
+[![CI](https://github.com/daniel-jantrambun/savapav/actions/workflows/test-build-deploy.yml/badge.svg?branch=main)](https://github.com/daniel-jantrambun/savapav/actions/workflows/test-build-deploy.yml)
+[![Licence AGPL-3.0](https://img.shields.io/badge/Licence-AGPL--3.0-A42E2B?logo=gnu&logoColor=white)](LICENSE)
+
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](apps/api/pyproject.toml)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](apps/api/)
+[![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)](apps/api/src/coach/migrations/)
+[![XGBoost](https://img.shields.io/badge/XGBoost-EC6B23)](docs/ARCHITECTURE.md)
+[![Ollama qwen2.5:3b](https://img.shields.io/badge/Ollama-qwen2.5:3b-000000?logo=ollama&logoColor=white)](compose.yaml)
+
+[![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](apps/web/package.json)
+[![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)](apps/web/)
+[![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](apps/web/package.json)
+[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](apps/web/package.json)
+
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](compose.yaml)
+[![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-425CC7?logo=opentelemetry&logoColor=white)](#observabilité)
+[![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)](apps/api/uv.lock)
+[![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black)](apps/api/pyproject.toml)
+[![Biome](https://img.shields.io/badge/Biome-60A5FA?logo=biome&logoColor=white)](apps/web/package.json)
+
 Planificateur d'entraînement personnel, hébergé sur le Synology DS720+ :
 
 ```
@@ -233,3 +253,9 @@ redémarrer le projet. Sans cette variable (dev local, tests, `compose-local.yam
 
 Voir [.env.example](.env.example) : clé de chiffrement des jetons Garmin, cookie sécurisé, modèle LLM.
 FC de repos / FC max (pour le TRIMP) : réglage par utilisateur (`PATCH /me`).
+
+## Licence
+
+Copyright © 2026 Daniel Jantrambun. Savapav est distribué sous licence [GNU AGPL v3.0](LICENSE), sans aucune
+garantie : vous pouvez l'utiliser, le modifier et le redistribuer, à condition de publier sous la même licence le code
+source de toute version modifiée que vous distribuez ou rendez accessible par le réseau.
