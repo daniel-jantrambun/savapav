@@ -134,18 +134,3 @@ lines = 66
 file = "apps/web/src/shared/Markdown.tsx"
 name = "parseMarkdown"
 complexity = 24
-
-[[function]]
-file = "apps/web/src/shared/charts.tsx"
-name = "BarChart"
-lines = 92
-
-[[function]]
-file = "apps/web/src/shared/charts.tsx"
-name = "DotChart"
-lines = 109
-
-[[function]]
-file = "apps/web/src/shared/charts.tsx"
-name = "LineChart"
-lines = 131

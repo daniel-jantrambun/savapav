@@ -9,7 +9,7 @@
   l'utilisateur voit et fait, pas le détail du HTML. Écrire ces tests avant de découper une page.
 - Une page longue se découpe dans un sous-dossier de son domaine (exemple : `domains/activities/detail/`).
 - Les appels à l'API passent par l'`api.ts` du domaine, qui utilise le client de `apps/web/src/shared/api.ts`.
-  Composants partagés dans `shared/ui.tsx`, graphes dans `shared/charts.tsx`.
+  Composants partagés dans `shared/ui.tsx`, graphes dans `shared/charts/`.
 - Où ranger un fichier : [web-structure](../../harness/rules/web-structure/README.md).
 - Un bouton garde sa taille quand son texte change : `StableLabel`
   ([stable-buttons](../../harness/rules/stable-buttons/README.md)).
