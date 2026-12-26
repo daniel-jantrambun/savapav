@@ -110,22 +110,6 @@ name = "NewPlanPage"
 lines = 128
 
 [[function]]
-file = "apps/web/src/domains/plan/Plan.tsx"
-name = "BlockHeader"
-lines = 72
-
-[[function]]
-file = "apps/web/src/domains/plan/Plan.tsx"
-name = "PlanPage"
-lines = 184
-complexity = 16
-
-[[function]]
-file = "apps/web/src/domains/plan/Plan.tsx"
-name = "WeekCard"
-lines = 66
-
-[[function]]
 file = "apps/web/src/shared/Markdown.tsx"
 name = "parseMarkdown"
 complexity = 24

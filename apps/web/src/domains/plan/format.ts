@@ -1,6 +1,6 @@
-import { km } from "../../shared/format";
+import { dayLabel, km } from "../../shared/format";
 import type { Axis } from "../../shared/sports";
-import type { BlockSession, SessionKind, Week } from "./api";
+import type { BlockSession, PlanSummary, SessionKind, Week } from "./api";
 
 export const KIND_LABELS: Record<SessionKind, string> = {
   easy: "Footing",
@@ -52,4 +52,18 @@ export function distanceLabel(distanceKm: number): string {
   if (Math.abs(distanceKm - 42.195) < 0.1) return "Marathon";
   if (Math.abs(distanceKm - 21.1) < 0.1) return "Semi-marathon";
   return km(distanceKm);
+}
+
+/** Nom d'un plan dans la liste et les confirmations. */
+export function planLabel(p: PlanSummary): string {
+  if (p.goal.mode === "multisport") {
+    return `Bloc ${p.goal.block} · dès le ${dayLabel(p.goal.start, { day: "numeric", month: "short", year: "numeric" })}`;
+  }
+  return `${distanceLabel(p.goal.distance_km)} · ${dayLabel(p.goal.race_date, { day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
 }
