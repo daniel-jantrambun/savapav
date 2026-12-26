@@ -53,12 +53,16 @@ export type WeekStat = {
   avg_hr: number | null;
 };
 
+// Au-delà de 5 ans, `weeks` contient des mois (`bucket: "month"`, `start` = 1er du mois).
+export type CategoryStats = {
+  bucket: "week" | "month";
+  weeks: WeekStat[];
+  total: Omit<WeekStat, "start">;
+};
+
 export type Stats = {
   weeks: number;
-  // Au-delà de 5 ans, `weeks` contient des mois (`bucket: "month"`, `start` = 1er du mois).
-  categories: Partial<
-    Record<Category, { bucket: "week" | "month"; weeks: WeekStat[]; total: Omit<WeekStat, "start"> }>
-  >;
+  categories: Partial<Record<Category, CategoryStats>>;
 };
 
 export type LoadPoint = { day: string; load: number; ctl: number; atl: number; tsb: number };

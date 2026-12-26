@@ -85,21 +85,9 @@ name = "SetupPage"
 lines = 74
 
 [[function]]
-file = "apps/web/src/domains/activities/Activities.tsx"
-name = "ActivitiesPage"
-lines = 256
-complexity = 26
-
-[[function]]
 file = "apps/web/src/domains/activities/ActivityList.tsx"
 name = "ActivityList"
 lines = 55
-
-[[function]]
-file = "apps/web/src/domains/activities/Graphs.tsx"
-name = "GraphsPage"
-lines = 246
-complexity = 47
 
 [[function]]
 file = "apps/web/src/domains/activities/LoadChart.tsx"
