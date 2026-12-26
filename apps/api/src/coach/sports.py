@@ -106,43 +106,47 @@ def swim_pace(swims) -> tuple[int, str]:
     return round(min(max(statistics.median(paces), 60), 240)), "allure_moyenne"
 
 
+def _trend(weekly: list[tuple[int, float, float]]) -> str:
+    """Minutes par semaine des 4 dernières semaines, comparées aux précédentes."""
+    last4, before = weekly[-4:], weekly[:-4]
+    minutes_last4 = sum(w[1] for w in last4) / 4
+    minutes_before = sum(w[1] for w in before) / len(before) if before else 0
+    if minutes_before == 0:
+        return "nouveau" if minutes_last4 else "stable"
+    if minutes_last4 > minutes_before * (1 + TREND_THRESHOLD):
+        return "hausse"
+    if minutes_last4 < minutes_before * (1 - TREND_THRESHOLD):
+        return "baisse"
+    return "stable"
+
+
+def _profile(recent: list, today: date, weeks: int, cat: str) -> dict:
+    """Fréquence, volume et tendance d'un sport, d'après ses activités des `weeks` dernières semaines."""
+    weekly = _weekly(recent, today, weeks)
+    return {
+        "sessions": len(recent),
+        "sessions_per_week": round(len(recent) / weeks, 1),
+        "recent_sessions_per_week": round(sum(w[0] for w in weekly[-4:]) / 4, 1),
+        "minutes_per_week": round(sum(w[1] for w in weekly) / weeks),
+        "km_per_week": round(sum(w[2] for w in weekly) / weeks, 1) if cat != GYM else None,
+        "baseline_minutes": baseline_minutes(weekly),
+        "longest_minutes": round(max(a["duration_s"] for a in recent) / 60),
+        "trend": _trend(weekly),
+        "last_date": str(max(_day(a) for a in recent)),
+    }
+
+
 def analyze(activities, today: date, hr_rest: int, hr_max: int, weeks: int = ANALYSIS_WEEKS) -> dict:
     """Profil des `weeks` dernières semaines : par sport planifiable, les autres activités, les références."""
-    sports = {}
-    for cat in PLANNED:
-        recent = _recent(activities, today, weeks, cat)
-        if not recent:
-            continue
-        weekly = _weekly(recent, today, weeks)
-        last4, before = weekly[-4:], weekly[:-4]
-        minutes_last4 = sum(w[1] for w in last4) / 4
-        minutes_before = sum(w[1] for w in before) / len(before) if before else 0
-        if minutes_before == 0:
-            trend = "nouveau" if minutes_last4 else "stable"
-        elif minutes_last4 > minutes_before * (1 + TREND_THRESHOLD):
-            trend = "hausse"
-        elif minutes_last4 < minutes_before * (1 - TREND_THRESHOLD):
-            trend = "baisse"
-        else:
-            trend = "stable"
-        sports[cat] = {
-            "sessions": len(recent),
-            "sessions_per_week": round(len(recent) / weeks, 1),
-            "recent_sessions_per_week": round(sum(w[0] for w in last4) / 4, 1),
-            "minutes_per_week": round(sum(w[1] for w in weekly) / weeks),
-            "km_per_week": round(sum(w[2] for w in weekly) / weeks, 1) if cat != GYM else None,
-            "baseline_minutes": baseline_minutes(weekly),
-            "longest_minutes": round(max(a["duration_s"] for a in recent) / 60),
-            "trend": trend,
-            "last_date": str(max(_day(a) for a in recent)),
-        }
+    by_sport = {cat: _recent(activities, today, weeks, cat) for cat in PLANNED}
+    sports = {cat: _profile(recent, today, weeks, cat) for cat, recent in by_sport.items() if recent}
 
     others: dict[str, list[float]] = defaultdict(lambda: [0, 0.0])
     for a in _recent(activities, today, weeks, OTHER):
         others[a["sport"]][0] += 1
         others[a["sport"]][1] += a["duration_s"] / 60
-    paces, pace_source = run_paces(_recent(activities, today, weeks, RUN), hr_rest, hr_max)
-    swim, swim_source = swim_pace(_recent(activities, today, weeks, SWIM))
+    paces, pace_source = run_paces(by_sport[RUN], hr_rest, hr_max)
+    swim, swim_source = swim_pace(by_sport[SWIM])
     return {
         "weeks": weeks,
         "sports": sports,
@@ -190,6 +194,52 @@ def weeks_since(first: date, today: date) -> int:
     return max(1, ((today - first).days + first.weekday() - today.weekday()) // 7 + 1)
 
 
+def _add(bucket: dict, activity) -> None:
+    bucket["sessions"] += 1
+    bucket["seconds"] += activity["duration_s"]
+    if activity["distance_m"]:
+        bucket["meters"] += activity["distance_m"]
+        # Temps des seules séances avec distance, pour l'allure.
+        bucket["timed_meters"] += activity["duration_s"]
+    if activity["avg_hr"]:
+        bucket["hr_seconds"] += activity["duration_s"]
+        bucket["hr_sum"] += activity["avg_hr"] * activity["duration_s"]
+
+
+def _summary(w: dict) -> dict:
+    return {
+        "sessions": w["sessions"],
+        "minutes": round(w["seconds"] / 60),
+        "km": round(w["meters"] / 1000, 1),
+        "speed_m_s": round(w["meters"] / w["timed_meters"], 3) if w["meters"] else None,
+        "avg_hr": round(w["hr_sum"] / w["hr_seconds"]) if w["hr_seconds"] else None,
+    }
+
+
+def _stats(activities: list, start: date, today: date, by_month: bool) -> dict | None:
+    """Statistiques d'un type d'activité, par mois ou par semaine depuis `start`. None sans activité."""
+    index = lambda day: _months_between(start, day) if by_month else (day - start).days // 7
+    buckets = [
+        {"sessions": 0, "seconds": 0.0, "meters": 0.0, "timed_meters": 0.0, "hr_seconds": 0.0, "hr_sum": 0.0}
+        for _ in range(index(today) + 1)
+    ]
+    for a in activities:
+        if start <= (day := _day(a)) <= today:
+            _add(buckets[index(day)], a)
+    total = {k: sum(b[k] for b in buckets) for k in buckets[0]}
+    if not total["sessions"]:
+        return None
+    return {
+        "bucket": "month" if by_month else "week",
+        # Clé « weeks » conservée en mode mensuel : chaque entrée est alors un mois.
+        "weeks": [
+            {"start": str(_add_months(start, i) if by_month else start + timedelta(weeks=i)), **_summary(b)}
+            for i, b in enumerate(buckets)
+        ],
+        "total": _summary(total),
+    }
+
+
 def category_stats(activities, today: date, weeks: int, first_days: dict[str, date] | None = None,
                    monthly: bool | None = None) -> dict[str, dict]:
     """Par type d'activité, semaines calendaires (lundi) des `weeks` dernières semaines, semaine en cours comprise —
@@ -203,47 +253,10 @@ def category_stats(activities, today: date, weeks: int, first_days: dict[str, da
     for a in activities:
         by_cat.setdefault(category(a["sport"], a.get("sub_sport")), []).append(a)
 
-    def summary(w: dict) -> dict:
-        return {
-            "sessions": w["sessions"],
-            "minutes": round(w["seconds"] / 60),
-            "km": round(w["meters"] / 1000, 1),
-            "speed_m_s": round(w["meters"] / w["timed_meters"], 3) if w["meters"] else None,
-            "avg_hr": round(w["hr_sum"] / w["hr_seconds"]) if w["hr_seconds"] else None,
-        }
-
     result = {}
     for cat, acts in by_cat.items():
         span = min(weeks, weeks_since(first_days[cat], today)) if cat in first_days else weeks
         by_month = is_monthly(span, monthly)
-        start = stats_start(today, span, by_month)
-        weekly = [
-            {"sessions": 0, "seconds": 0.0, "meters": 0.0, "timed_meters": 0.0, "hr_seconds": 0.0, "hr_sum": 0.0}
-            for _ in range(_months_between(start, today) + 1 if by_month else span)
-        ]
-        for a in acts:
-            day = _day(a)
-            if not start <= day <= today:
-                continue
-            w = weekly[_months_between(start, day) if by_month else (day - start).days // 7]
-            w["sessions"] += 1
-            w["seconds"] += a["duration_s"]
-            if a["distance_m"]:
-                w["meters"] += a["distance_m"]
-                w["timed_meters"] += a["duration_s"]  # temps des seules séances avec distance, pour l'allure
-            if a["avg_hr"]:
-                w["hr_seconds"] += a["duration_s"]
-                w["hr_sum"] += a["avg_hr"] * a["duration_s"]
-        total = {k: sum(w[k] for w in weekly) for k in weekly[0]}
-        if not total["sessions"]:
-            continue
-        result[cat] = {
-            "bucket": "month" if by_month else "week",
-            # Clé « weeks » conservée en mode mensuel : chaque entrée est alors un mois.
-            "weeks": [
-                {"start": str(_add_months(start, i) if by_month else start + timedelta(weeks=i)), **summary(w)}
-                for i, w in enumerate(weekly)
-            ],
-            "total": summary(total),
-        }
+        if stats := _stats(acts, stats_start(today, span, by_month), today, by_month):
+            result[cat] = stats
     return result

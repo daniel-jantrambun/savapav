@@ -6,7 +6,7 @@ tout est déterministe : le LLM ne fait que rédiger, et `validate_block` vérif
 l'enregistrement.
 """
 
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from typing import TypedDict
@@ -199,46 +199,48 @@ def _split(sport: str, kinds: list[str], minutes: int, long_min: float = 0) -> l
     return [5 * d for d in durations]
 
 
-def _session(sport: str, kind: str, minutes: int, day: date, refs: dict, gym_focus: str | None) -> Session:
-    s = Session(day, sport, kind, minutes, hard=kind in ("intervals", "tempo"))
-    seconds = minutes * 60
-    if sport == RUN:
-        p = refs["run_paces"]
-        s.pace_s_per_km = p["long"] if kind == "long" else p.get(kind, p["easy"])
-        distance = seconds / s.pace_s_per_km
-        if kind == "intervals":
-            s.reps = min(max((seconds - 1500) // (p["intervals"] + 90), 3), 8)
-            s.rep_m, s.recovery_s = 1000, 90
-            distance = s.reps + max(seconds - s.reps * p["intervals"], 0) / p["easy"]
-        elif kind == "tempo":
-            s.reps, s.recovery_s = 2, 120
-            s.rep_s = min(max(round(minutes * 0.2), 8), 20) * 60
-            distance = 2 * s.rep_s / p["tempo"] + max(seconds - 2 * s.rep_s, 0) / p["easy"]
-        elif kind == "strides":
-            s.reps, s.rep_m, s.recovery_s = 6, 100, 60
-        s.distance_km = round(distance, 1)
-    elif sport == BIKE:
-        zones = refs["hr_zones"]
-        zone = {"intervals": "seuil", "tempo": "tempo"}.get(kind, "endurance")
-        s.hr_low, s.hr_high = zones[zone]
-        if kind == "intervals":
-            s.reps, s.rep_s, s.recovery_s = min(max((minutes - 30) // 8, 3), 6), 300, 180
-        elif kind == "tempo":
-            s.reps, s.recovery_s = 2, 300
-            s.rep_s = min(max(round(minutes * 0.15), 10), 20) * 60
-    elif sport == SWIM:
-        base = refs["swim_pace_s_per_100m"]
-        s.pace_s_per_100m = {"intervals": base - 8, "long": base + 5, "technique": base + 10}.get(kind, base)
-        # Le fractionné compte ses récupérations : distance à l'allure habituelle, sinon à l'allure de la séance.
-        meters = max(round(seconds / (base if kind == "intervals" else s.pace_s_per_100m)), 2) * 100
-        s.distance_km = meters / 1000
-        if kind == "intervals":
-            s.reps, s.rep_m, s.recovery_s = min(max(round(meters * 0.4 / 100), 6), 16), 100, 20
-        elif kind == "technique":
-            s.reps, s.rep_m, s.recovery_s = 8, 50, 20
-    else:
-        s.focus = gym_focus
-    return s
+def _fill_run(s: Session, refs: dict) -> None:
+    p = refs["run_paces"]
+    seconds = s.duration_min * 60
+    s.pace_s_per_km = p["long"] if s.kind == "long" else p.get(s.kind, p["easy"])
+    distance = seconds / s.pace_s_per_km
+    if s.kind == "intervals":
+        s.reps = min(max((seconds - 1500) // (p["intervals"] + 90), 3), 8)
+        s.rep_m, s.recovery_s = 1000, 90
+        distance = s.reps + max(seconds - s.reps * p["intervals"], 0) / p["easy"]
+    elif s.kind == "tempo":
+        s.reps, s.recovery_s = 2, 120
+        s.rep_s = min(max(round(s.duration_min * 0.2), 8), 20) * 60
+        distance = 2 * s.rep_s / p["tempo"] + max(seconds - 2 * s.rep_s, 0) / p["easy"]
+    elif s.kind == "strides":
+        s.reps, s.rep_m, s.recovery_s = 6, 100, 60
+    s.distance_km = round(distance, 1)
+
+
+def _fill_bike(s: Session, refs: dict) -> None:
+    zone = {"intervals": "seuil", "tempo": "tempo"}.get(s.kind, "endurance")
+    s.hr_low, s.hr_high = refs["hr_zones"][zone]
+    if s.kind == "intervals":
+        s.reps, s.rep_s, s.recovery_s = min(max((s.duration_min - 30) // 8, 3), 6), 300, 180
+    elif s.kind == "tempo":
+        s.reps, s.recovery_s = 2, 300
+        s.rep_s = min(max(round(s.duration_min * 0.15), 10), 20) * 60
+
+
+def _fill_swim(s: Session, refs: dict) -> None:
+    base = refs["swim_pace_s_per_100m"]
+    s.pace_s_per_100m = {"intervals": base - 8, "long": base + 5, "technique": base + 10}.get(s.kind, base)
+    # Le fractionné compte ses récupérations : distance à l'allure habituelle, sinon à l'allure de la séance.
+    pace = base if s.kind == "intervals" else s.pace_s_per_100m
+    meters = max(round(s.duration_min * 60 / pace), 2) * 100
+    s.distance_km = meters / 1000
+    if s.kind == "intervals":
+        s.reps, s.rep_m, s.recovery_s = min(max(round(meters * 0.4 / 100), 6), 16), 100, 20
+    elif s.kind == "technique":
+        s.reps, s.rep_m, s.recovery_s = 8, 50, 20
+
+
+_FILL = {RUN: _fill_run, BIKE: _fill_bike, SWIM: _fill_swim}
 
 
 class _Draft(TypedDict):
@@ -251,112 +253,143 @@ class _Draft(TypedDict):
     focus: str | None
 
 
+def _session(draft: _Draft, day: date, refs: dict) -> Session:
+    """Séance complète : allures, fréquences cardiaques et répétitions selon le sport."""
+    s = Session(day, draft["sport"], draft["kind"], draft["minutes"], hard=draft["hard"], focus=draft["focus"])
+    if fill := _FILL.get(s.sport):
+        fill(s, refs)
+    return s
+
+
+def _priority(draft: _Draft) -> tuple[int, list[int]]:
+    """Ordre de placement dans la semaine, et jours préférés."""
+    if draft["kind"] == "long":
+        return 0, LONG_DAYS[draft["sport"]]
+    if draft["hard"]:
+        return 1, HARD_DAYS
+    return (2, GYM_DAYS) if draft["sport"] == GYM else (3, EASY_DAYS)
+
+
+def _fits(draft: _Draft, day: int, placed: list[list[_Draft]], per_day: int, strict: bool) -> bool:
+    """`placed` : séances déjà placées, par jour. `strict` : si possible, pas d'intensité la veille ou le lendemain
+    d'une sortie longue."""
+    if len(placed[day]) >= per_day or any(d["sport"] == draft["sport"] for d in placed[day]):
+        return False
+    if not draft["hard"]:
+        return True
+    around = [d for x in range(max(day - 1, 0), min(day + 2, 7)) for d in placed[x]]
+    return not any(d["hard"] or (strict and d["kind"] == "long") for d in around)
+
+
 def _assign_days(drafts: list[_Draft]) -> list[int]:
     """Place les séances dans la semaine : sorties longues, puis intensité (jamais deux jours de suite),
     puis salle, puis le reste. Une séance par jour tant qu'on peut garder un jour de repos."""
     per_day = 1 if len(drafts) <= 6 else MAX_SESSIONS_PER_DAY
-    placed: dict[int, list[int]] = defaultdict(list)
-
-    def fits(i: int, d: int, strict: bool) -> bool:
-        if len(placed[d]) >= per_day or any(drafts[j]["sport"] == drafts[i]["sport"] for j in placed[d]):
-            return False
-        if drafts[i]["hard"]:
-            around = [j for x in (d - 1, d, d + 1) for j in placed.get(x, [])]
-            if any(drafts[j]["hard"] for j in around):
-                return False
-            # Si possible, pas d'intensité la veille ou le lendemain d'une sortie longue.
-            if strict and any(drafts[j]["kind"] == "long" for j in around):
-                return False
-        return True
-
-    def priority(i: int) -> int:
-        d = drafts[i]
-        return 0 if d["kind"] == "long" else 1 if d["hard"] else 2 if d["sport"] == GYM else 3
-
+    placed: list[list[_Draft]] = [[] for _ in range(7)]
     days = [0] * len(drafts)
-    for i in sorted(range(len(drafts)), key=lambda i: (priority(i), i)):
-        d = drafts[i]
-        prefs = (LONG_DAYS[d["sport"]] if d["kind"] == "long" else HARD_DAYS if d["hard"]
-                 else GYM_DAYS if d["sport"] == GYM else EASY_DAYS)
-        day = None
+    for i in sorted(range(len(drafts)), key=lambda i: _priority(drafts[i])[0]):
+        preferred = _priority(drafts[i])[1]
+        candidates: list[int] = []
         for strict in (True, False):
-            # Parmi les jours possibles, le moins rempli d'abord (on ne double une journée qu'en dernier).
-            candidates = [x for x in prefs if fits(i, x, strict)]
-            if candidates:
-                day = min(candidates, key=lambda x: (len(placed[x]), prefs.index(x)))
-                break
-        if day is None:  # semaine très chargée : le jour le moins rempli
-            day = min(range(7), key=lambda x: (len(placed[x]), x))
-        days[i] = day
-        placed[day].append(i)
+            candidates = candidates or [x for x in preferred if _fits(drafts[i], x, placed, per_day, strict)]
+        # Le jour le moins rempli d'abord : on ne double une journée qu'en dernier. Semaine très chargée, sans jour
+        # possible : le moins rempli de tous.
+        days[i] = min(candidates or range(7), key=lambda x: len(placed[x]))
+        placed[days[i]].append(drafts[i])
     return days
 
 
-def build_block(prefs: Preferences, analysis: dict, today: date, number: int = 1) -> Block:
-    sports = [s for s in PLANNED if s in prefs.focus]
-    profile = analysis["sports"]
-    refs = analysis["references"]
-    warnings: list[str] = []
+@dataclass
+class _Volumes:
+    """Minutes prévues, par sport."""
 
-    counts = allocate_sessions(prefs, {s: profile[s]["recent_sessions_per_week"] for s in sports if s in profile})
-    for s in sports:
-        if prefs.focus[s] != "maintien" and counts[s] < 2:
-            warnings.append(f"Une seule séance de {SPORT_LABELS[s]} par semaine : progression limitée. "
-                            "Ajoutez une séance par semaine si vous le pouvez.")
-    hard = allocate_hard(prefs, counts)
-    if any(prefs.focus[s] == "vitesse" and not hard[s] for s in sports):
-        warnings.append("Pas assez de séances pour travailler la vitesse partout (2 séances intenses max par "
-                        "semaine, tous sports confondus).")
+    baseline: dict[str, int]        # volume actuel par semaine
+    usual: dict[str, float]         # durée d'une séance habituelle
+    weeks: dict[str, list[int]]     # volume de chaque semaine du bloc
 
-    # Minutes par sport et par semaine : +10 % max d'une semaine à l'autre pour chaque sport, donc au total.
-    # Les séances ajoutées par rapport aux habitudes s'ajoutent au volume actuel (durée minimale chacune).
-    baseline = {s: profile.get(s, {}).get("baseline_minutes", 0) for s in sports}
-    habit = {s: max(round(profile[s]["recent_sessions_per_week"]), 1) if s in profile else 0 for s in sports}
-    usual = {s: baseline[s] / habit[s] if habit[s] else 0 for s in sports}  # durée d'une séance habituelle
-    minutes: dict[str, list[int]] = {}
-    for s in sports:
-        floor, cap = counts[s] * MIN_SESSION_MIN[s], counts[s] * AVG_SESSION_CAP_MIN[s]
-        added = max(counts[s] - habit[s], 0) * MIN_SESSION_MIN[s] if habit[s] else 0
-        first = _round5(min(max(baseline[s] + added, floor), cap))
+
+def _volumes(prefs: Preferences, counts: dict[str, int], profile: dict) -> _Volumes:
+    """+10 % max d'une semaine à l'autre pour chaque sport, donc au total. Les séances ajoutées par rapport aux
+    habitudes s'ajoutent au volume actuel (durée minimale chacune)."""
+    volumes = _Volumes({}, {}, {})
+    for s, n in counts.items():
+        baseline = profile[s]["baseline_minutes"] if s in profile else 0
+        habit = max(round(profile[s]["recent_sessions_per_week"]), 1) if s in profile else 0
+        added = max(n - habit, 0) * MIN_SESSION_MIN[s] if habit else 0
+        first = _round5(min(max(baseline + added, n * MIN_SESSION_MIN[s]), n * AVG_SESSION_CAP_MIN[s]))
         weeks = [first]
         for factor in LOAD_FACTORS[prefs.focus[s]][1:]:
             weeks.append(_floor5(min(first * factor, weeks[-1] * (1 + MAX_WEEKLY_INCREASE))))
-        weeks.append(max(_floor5(first * DELOAD_FACTOR), 5 * counts[s]))
-        minutes[s] = weeks
-        if baseline[s] == 0:
-            warnings.append(f"Pas de {SPORT_LABELS[s]} ces dernières semaines : le bloc démarre doucement "
-                            f"({first} min/semaine).")
+        weeks.append(max(_floor5(first * DELOAD_FACTOR), 5 * n))
+        volumes.baseline[s], volumes.weeks[s] = baseline, weeks
+        volumes.usual[s] = baseline / habit if habit else 0
+    return volumes
 
-    history = sum(baseline.values())
-    first_total = sum(m[0] for m in minutes.values())
+
+def _session_warnings(prefs: Preferences, counts: dict[str, int], hard: dict[str, list[str]]) -> list[str]:
+    warnings = [
+        f"Une seule séance de {SPORT_LABELS[s]} par semaine : progression limitée. "
+        "Ajoutez une séance par semaine si vous le pouvez."
+        for s, n in counts.items() if prefs.focus[s] != "maintien" and n < 2
+    ]
+    if any(prefs.focus[s] == "vitesse" and not hard[s] for s in counts):
+        warnings.append("Pas assez de séances pour travailler la vitesse partout (2 séances intenses max par "
+                        "semaine, tous sports confondus).")
+    return warnings
+
+
+def _volume_warnings(volumes: _Volumes, profile: dict) -> list[str]:
+    warnings = [
+        f"Pas de {SPORT_LABELS[s]} ces dernières semaines : le bloc démarre doucement "
+        f"({volumes.weeks[s][0]} min/semaine)."
+        for s, minutes in volumes.baseline.items() if minutes == 0
+    ]
+    history = sum(volumes.baseline.values())
+    first_total = sum(weeks[0] for weeks in volumes.weeks.values())
     if not profile:
         warnings.append("Aucune activité sur les 8 dernières semaines : importez vos données pour un plan adapté.")
     elif history and first_total > history * (1 + MAX_WEEKLY_INCREASE) + 30:
         warnings.append(f"Le bloc démarre à {first_total} min/semaine contre ~{history} ces dernières semaines : "
                         "ajoutez les nouvelles séances progressivement et écoutez vos sensations.")
+    return warnings
 
-    start = _next_monday(today)
-    block_weeks = []
+
+def _drafts(sport: str, kinds: list[str], minutes: list[int], axis: str) -> list[_Draft]:
+    """Séances d'un sport pour une semaine. En salle, chaque séance travaille une partie du corps différente."""
+    focus = GYM_FOCUS[axis] if sport == GYM else [None]
+    return [
+        {"sport": sport, "kind": kind, "minutes": m, "hard": kind in ("intervals", "tempo"),
+         "focus": focus[i % len(focus)]}
+        for i, (kind, m) in enumerate(zip(kinds, minutes, strict=True))
+    ]
+
+
+def build_block(prefs: Preferences, analysis: dict, today: date, number: int = 1) -> Block:
+    profile, refs = analysis["sports"], analysis["references"]
+    current = {s: profile[s]["recent_sessions_per_week"] for s in prefs.focus if s in profile}
+    counts = allocate_sessions(prefs, current)
+    hard = allocate_hard(prefs, counts)
+    volumes = _volumes(prefs, counts, profile)
+
+    weeks = []
     for k in range(BLOCK_WEEKS):
         deload = k == BLOCK_WEEKS - 1
+        start = _next_monday(today) + timedelta(weeks=k)
         drafts: list[_Draft] = []
-        for s in sports:
-            kinds = _kinds(s, prefs.focus[s], counts[s], hard[s], deload)
-            focus_cycle = GYM_FOCUS[prefs.focus[s]] if s == GYM else []
-            long_min = usual[s] * (DELOAD_FACTOR if deload else 1)
-            for j, (kind, mins) in enumerate(zip(kinds, _split(s, kinds, minutes[s][k], long_min), strict=True)):
-                drafts.append({"sport": s, "kind": kind, "minutes": mins, "hard": kind in ("intervals", "tempo"),
-                               "focus": focus_cycle[j % len(focus_cycle)] if focus_cycle else None})
-        week_start = start + timedelta(weeks=k)
+        for s, n in counts.items():
+            axis = prefs.focus[s]
+            kinds = _kinds(s, axis, n, hard[s], deload)
+            long_min = volumes.usual[s] * (DELOAD_FACTOR if deload else 1)
+            drafts += _drafts(s, kinds, _split(s, kinds, volumes.weeks[s][k], long_min), axis)
         sessions = [
-            _session(d["sport"], d["kind"], d["minutes"], week_start + timedelta(days=day), refs, d["focus"])
-            for d, day in zip(drafts, _assign_days(drafts), strict=True)
+            _session(d, start + timedelta(days=day), refs) for d, day in zip(drafts, _assign_days(drafts), strict=True)
         ]
         sessions.sort(key=lambda x: (x.date, PLANNED.index(x.sport)))
-        by_sport = {s: minutes[s][k] for s in sports}
-        block_weeks.append(Week(k, week_start, deload, sum(by_sport.values()), by_sport, sessions))
+        minutes = {s: volumes.weeks[s][k] for s in counts}
+        weeks.append(Week(k, start, deload, sum(minutes.values()), minutes, sessions))
 
-    return Block(prefs, number, counts, baseline, refs, block_weeks, warnings)
+    warnings = _session_warnings(prefs, counts, hard) + _volume_warnings(volumes, profile)
+    return Block(prefs, number, counts, volumes.baseline, refs, weeks, warnings)
 
 
 def validate_block(block: Block) -> list[str]:
