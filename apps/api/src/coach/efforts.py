@@ -50,7 +50,11 @@ class ScanProgress:
         return asdict(self)
 
 
-def _glitches(points: list[tuple[float, float, float | None]]) -> list[int]:
+# Secondes depuis le départ, distance cumulée (m), FC.
+Point = tuple[float, float, float | None]
+
+
+def _glitches(points: list[Point]) -> list[int]:
     """Indices des points atteints à une vitesse impossible sur les GLITCH_WINDOW_S secondes précédentes."""
     flagged, i = [], 0
     for j, (t_j, d_j, _) in enumerate(points):
@@ -62,11 +66,8 @@ def _glitches(points: list[tuple[float, float, float | None]]) -> list[int]:
     return flagged
 
 
-def best_efforts(records: list[dict], distances: Iterable[float] = EFFORT_DISTANCES_M) -> dict[float, dict]:
-    """Par distance, le segment le plus court en temps (`duration_s`, `avg_hr` du segment).
-    Le départ du segment est interpolé entre les deux points qui l'encadrent ; un segment ne contient aucun saut
-    du GPS (voir `_glitches`)."""
-    points: list[tuple[float, float, float | None]] = []
+def _points(records: list[dict]) -> list[Point]:
+    points: list[Point] = []
     start = None
     for r in records:
         if r["distance"] is None or r["time"] is None:
@@ -75,27 +76,40 @@ def best_efforts(records: list[dict], distances: Iterable[float] = EFFORT_DISTAN
             continue  # distance qui recule : point aberrant
         start = start or r["time"]
         points.append(((r["time"] - start).total_seconds(), r["distance"], r["hr"]))
+    return points
+
+
+def _fastest(points: list[Point], glitches: list[int], target: float) -> tuple[float, int, int] | None:
+    """Durée du segment le plus rapide de `target` mètres, et indices des points qui l'encadrent."""
+    best: tuple[float, int, int] | None = None
+    i, g, last_glitch = 0, 0, -1
+    for j, (t_j, d_j, _) in enumerate(points):
+        while g < len(glitches) and glitches[g] <= j:
+            last_glitch, g = glitches[g], g + 1
+        if d_j - points[0][1] < target:
+            continue
+        # Dernier point i tel que le segment [i, j] couvre encore au moins `target` mètres.
+        while i + 1 < j and d_j - points[i + 1][1] >= target:
+            i += 1
+        if i < last_glitch:
+            continue  # le segment traverse un saut du GPS
+        (t0, d0, _), (t1, d1, _) = points[i], points[i + 1]
+        ratio = (d_j - target - d0) / (d1 - d0) if d1 > d0 else 0.0
+        duration = t_j - (t0 + (t1 - t0) * ratio)
+        if duration > 0 and (best is None or duration < best[0]):
+            best = (duration, i, j)
+    return best
+
+
+def best_efforts(records: list[dict], distances: Iterable[float] = EFFORT_DISTANCES_M) -> dict[float, dict]:
+    """Par distance, le segment le plus court en temps (`duration_s`, `avg_hr` du segment).
+    Le départ du segment est interpolé entre les deux points qui l'encadrent ; un segment ne contient aucun saut
+    du GPS (voir `_glitches`)."""
+    points = _points(records)
     glitches = _glitches(points)
     result = {}
     for target in distances:
-        best: tuple[float, int, int] | None = None
-        i, g, last_glitch = 0, 0, -1
-        for j in range(len(points)):
-            t_j, d_j, _ = points[j]
-            while g < len(glitches) and glitches[g] <= j:
-                last_glitch, g = glitches[g], g + 1
-            if d_j - points[0][1] < target:
-                continue
-            # Dernier point i tel que le segment [i, j] couvre encore au moins `target` mètres.
-            while i + 1 < j and d_j - points[i + 1][1] >= target:
-                i += 1
-            if i < last_glitch:
-                continue  # le segment traverse un saut du GPS
-            (t0, d0, _), (t1, d1, _) = points[i], points[i + 1]
-            ratio = (d_j - target - d0) / (d1 - d0) if d1 > d0 else 0.0
-            duration = t_j - (t0 + (t1 - t0) * ratio)
-            if duration > 0 and (best is None or duration < best[0]):
-                best = (duration, i, j)
+        best = _fastest(points, glitches, target)
         if best is not None:
             duration, i, j = best
             hr = [p[2] for p in points[i:j + 1] if p[2] is not None]

@@ -4,3 +4,6 @@ export const RACE_LABELS: Record<number, string> = {
   21097.5: "Semi",
   42195: "Marathon",
 };
+
+export const percent = (value: number) =>
+  `${(value * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;

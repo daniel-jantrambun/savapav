@@ -16,7 +16,8 @@ Une fonction imbriquée compte pour elle-même et dans celle qui la contient.
 React : sous-composants, hooks pour l'état et les appels. Ne pas compacter le code pour gagner des lignes, ni utiliser
 `noqa` (ignoré) ou `biome-ignore` (refusé).
 
-**Baseline** : `baseline.toml` liste les fonctions déjà hors limites à l'arrivée de la règle, avec leur maximum
+**Baseline** : vide depuis le 26 décembre 2026, donc les limites valent pour toutes les fonctions. `baseline.toml` listait
+les fonctions déjà hors limites à l'arrivée de la règle, avec leur maximum
 toléré. Elle ne peut que rétrécir : tout ajout ou toute hausse par rapport à la base est refusé.
 
 - Fonction corrigée, réduite, supprimée ou déplacée dans un autre fichier :

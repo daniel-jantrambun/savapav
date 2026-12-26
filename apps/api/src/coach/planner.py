@@ -98,6 +98,37 @@ def _next_monday(d: date) -> date:
     return d if d.weekday() == 0 else _monday(d) + timedelta(weeks=1)
 
 
+def _build_weeks(first_monday: date, count: int, current_weekly_km: float, recommended_peak: float) -> list[Week]:
+    """Phase de construction : +10 % max, décharge toutes les 4 semaines."""
+    weeks: list[Week] = []
+    loaded = max(current_weekly_km, MIN_WEEKLY_KM)
+    peak = max(loaded, recommended_peak)
+    for i in range(count):
+        deload = (i + 1) % DELOAD_EVERY == 0
+        if deload:
+            volume = loaded * DELOAD_FACTOR
+        else:
+            volume = loaded if i == 0 else min(loaded * (1 + MAX_WEEKLY_INCREASE), peak)
+            loaded = volume
+        phase = "base" if i < count * 0.4 else "build"
+        weeks.append(Week(i, first_monday + timedelta(weeks=i), phase, round(volume, 1), deload))
+    return weeks
+
+
+def _warnings(current_weekly_km: float, build_weeks: int, reached_peak: float, recommended_peak: float) -> list[str]:
+    warnings = []
+    if current_weekly_km == 0:
+        warnings.append("Aucune activité sur les 4 dernières semaines : importez vos données (coach import-fit).")
+    if build_weeks < 6:
+        warnings.append(f"Seulement {build_weeks} semaines de préparation : plan court, progression limitée.")
+    if reached_peak < recommended_peak * 0.9:
+        warnings.append(
+            f"Volume de pointe atteint {reached_peak:.0f} km/sem, en dessous des ~{recommended_peak:.0f} "
+            "recommandés pour cette distance (progression bridée à +10 %/semaine)."
+        )
+    return warnings
+
+
 def build_plan(goal: Goal, current_weekly_km: float, start: date) -> Plan:
     if goal.runs_per_week not in DAY_LAYOUTS:
         raise ValueError(f"runs_per_week doit être entre {min(DAY_LAYOUTS)} et {max(DAY_LAYOUTS)}")
@@ -107,51 +138,24 @@ def build_plan(goal: Goal, current_weekly_km: float, start: date) -> Plan:
     if total_weeks < 3:
         raise ValueError("Il faut au moins 3 semaines avant la course")
 
-    warnings: list[str] = []
-    if current_weekly_km == 0:
-        warnings.append("Aucune activité sur les 4 dernières semaines : importez vos données (coach import-fit).")
-    taper_weeks = 2 if goal.distance_km > 30 else 1
-    build_weeks = total_weeks - taper_weeks - 1
-    recommended_peak = _lookup(PEAK_KM_BY_DISTANCE, goal.distance_km)
-    if build_weeks < 6:
-        warnings.append(f"Seulement {build_weeks} semaines de préparation : plan court, progression limitée.")
-
-    paces = training_paces(goal)
-    weeks: list[Week] = []
-
-    # Phase de construction : +10 % max, décharge toutes les 4 semaines.
-    loaded = max(current_weekly_km, MIN_WEEKLY_KM)
-    peak = max(loaded, recommended_peak)
-    for i in range(build_weeks):
-        deload = (i + 1) % DELOAD_EVERY == 0
-        if deload:
-            volume = loaded * DELOAD_FACTOR
-        else:
-            volume = loaded if i == 0 else min(loaded * (1 + MAX_WEEKLY_INCREASE), peak)
-            loaded = volume
-        phase = "base" if i < build_weeks * 0.4 else "build"
-        weeks.append(Week(i, first_monday + timedelta(weeks=i), phase, round(volume, 1), deload))
-
-    reached_peak = max((w.volume_km for w in weeks), default=loaded)
-    if reached_peak < recommended_peak * 0.9:
-        warnings.append(
-            f"Volume de pointe atteint {reached_peak:.0f} km/sem, en dessous des ~{recommended_peak:.0f} "
-            "recommandés pour cette distance (progression bridée à +10 %/semaine)."
-        )
-
     # Affûtage : 70 % puis 55 % du volume de pointe (une seule semaine à 65 % hors marathon).
-    for j, factor in enumerate([0.7, 0.55] if taper_weeks == 2 else [0.65]):
-        i = build_weeks + j
+    taper = [0.7, 0.55] if goal.distance_km > 30 else [0.65]
+    build_weeks = total_weeks - len(taper) - 1
+    recommended_peak = _lookup(PEAK_KM_BY_DISTANCE, goal.distance_km)
+    weeks = _build_weeks(first_monday, build_weeks, current_weekly_km, recommended_peak)
+    reached_peak = max((w.volume_km for w in weeks), default=max(current_weekly_km, MIN_WEEKLY_KM))
+    for i, factor in enumerate(taper, start=build_weeks):
         weeks.append(Week(i, first_monday + timedelta(weeks=i), "taper", round(reached_peak * factor, 1)))
-
     weeks.append(Week(total_weeks - 1, race_monday, "race", 0.0))
 
+    paces = training_paces(goal)
     for week in weeks:
         week.sessions = (
             _race_week_sessions(goal, week, paces) if week.phase == "race" else _week_sessions(goal, week, paces)
         )
         week.volume_km = round(sum(s.distance_km for s in week.sessions), 1)
 
+    warnings = _warnings(current_weekly_km, build_weeks, reached_peak, recommended_peak)
     return Plan(goal, round(current_weekly_km, 1), weeks, paces, warnings)
 
 

@@ -30,6 +30,9 @@ export type Performance =
       }[];
     };
 
+/** Résultats, une fois les courses analysées. */
+export type ReadyPerformance = Extract<Performance, { status: "ready" }>;
+
 export type GoalCheck =
   | { verdict: null; scanning?: boolean }
   | {

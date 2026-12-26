@@ -26,7 +26,7 @@ Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook
 | [python-types](rules/python-types/) | Types du backend, sans baseline | mypy | [ADR 0024](../docs/decisions/0024-sql-dans-repositories.md) |
 | [python-sql](rules/python-sql/) | SQL du backend dans `repositories/`, sans `commit`, filtré par `user_id` | script Python | [ADR 0024](../docs/decisions/0024-sql-dans-repositories.md) |
 | [deps-age](rules/deps-age/) | Pas de dépendance publiée depuis moins de 10 jours (npm, PyPI) | script Python | [ADR 0018](../docs/decisions/0018-age-minimal-dependances.md) |
-| [function-size](rules/function-size/) | 50 lignes au plus par fonction, et complexité limitée ; baseline qui rétrécit | ruff, Biome, script Python | [ADR 0019](../docs/decisions/0019-taille-des-fonctions.md) |
+| [function-size](rules/function-size/) | 50 lignes au plus par fonction, et complexité limitée ; baseline vide | ruff, Biome, script Python | [ADR 0019](../docs/decisions/0019-taille-des-fonctions.md) |
 | [web-structure](rules/web-structure/) | Front découpé en `app/`, `domains/`, `shared/`, et sens des imports | dependency-cruiser, script Python | [ADR 0020](../docs/decisions/0020-front-par-domaines.md) |
 | [worktree](rules/worktree/) | Chaque tâche dans un worktree, dépôt principal intact (poste de travail seulement) | script git | [ADR 0021](../docs/decisions/0021-un-worktree-par-tache.md) |
 | [stable-buttons](rules/stable-buttons/) | Aucun bouton du front ne change de taille avec son contenu | plugin Biome | [ADR 0022](../docs/decisions/0022-boutons-de-taille-stable.md) |
