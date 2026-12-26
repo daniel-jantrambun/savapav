@@ -18,8 +18,8 @@ from coach.load import daily_loads, fitness_series, recent_weekly_km
 from coach.multisport import Preferences, build_block, validate_block
 from coach.planner import Goal, build_plan, validate_plan
 from coach.repositories import activities as activities_repo
-from coach.repositories import plans
-from coach.rows import ActivityRow
+from coach.repositories import plans, users
+from coach.rows import ActivityRow, UserRow
 from coach.sports import analyze, category, category_stats, stats_start, weeks_since
 from coach.telemetry import tracer
 
@@ -101,7 +101,7 @@ def delete_activities(conn, user_id: int) -> int:
     return deleted
 
 
-def activity_detail(conn, user: dict, activity_id: str) -> dict | None:
+def activity_detail(conn, user: UserRow, activity_id: str) -> dict | None:
     activity = activities_repo.get(conn, user["id"], activity_id)
     if activity is None:
         return None
@@ -123,7 +123,7 @@ def first_days(conn, user_id: int, hidden: bool = False) -> dict[str, date]:
     return firsts
 
 
-def stats(conn, user: dict, today: date, weeks: int, hidden: bool = False, monthly: bool | None = None) -> dict:
+def stats(conn, user: UserRow, today: date, weeks: int, hidden: bool = False, monthly: bool | None = None) -> dict:
     """`weeks` = 0 : tout l'historique, depuis la première activité (au moins 4 semaines).
     `hidden` : compter les activités masquées. `monthly` : imposer (ou non) le regroupement par mois."""
     firsts = first_days(conn, user["id"], hidden)
@@ -133,17 +133,16 @@ def stats(conn, user: dict, today: date, weeks: int, hidden: bool = False, month
     return {"weeks": weeks, "categories": category_stats(recent, today, weeks, firsts, monthly)}
 
 
-def load_series(conn, user: dict, until: date) -> list:
+def load_series(conn, user: UserRow, until: date) -> list:
     loads = daily_loads(activities(conn, user["id"]), user["hr_rest"], user["hr_max"])
     return fitness_series(loads, until=until)
 
 
-def update_profile(conn, user_id: int, **fields) -> None:
-    allowed = {k: v for k, v in fields.items() if k in ("display_name", "hr_rest", "hr_max") and v is not None}
-    if allowed:
-        assignments = ", ".join(f"{k} = :{k}" for k in allowed)
-        conn.execute(f"UPDATE users SET {assignments} WHERE id = :id", {**allowed, "id": user_id})
-        conn.commit()
+def update_profile(conn: Connection, user_id: int, display_name: str | None = None, hr_rest: int | None = None,
+                   hr_max: int | None = None) -> None:
+    """None : garder la valeur actuelle."""
+    users.update_profile(conn, user_id, display_name, hr_rest, hr_max)
+    conn.commit()
 
 
 API_KEY_ALPHABET = string.ascii_letters + string.digits
@@ -152,7 +151,7 @@ API_KEY_LENGTH = 32
 
 def regenerate_api_key(conn, user_id: int) -> str:
     api_key = "".join(secrets.choice(API_KEY_ALPHABET) for _ in range(API_KEY_LENGTH))
-    conn.execute("UPDATE users SET api_key = ? WHERE id = ?", (api_key, user_id))
+    users.set_api_key(conn, user_id, api_key)
     conn.commit()
     return api_key
 
@@ -173,12 +172,12 @@ def create_plan(conn: Connection, user_id: int, goal: Goal, today: date) -> tupl
     return _save_plan(conn, user_id, asdict(goal), plan_dict), plan_dict
 
 
-def analysis(conn, user: dict, today: date) -> dict:
+def analysis(conn, user: UserRow, today: date) -> dict:
     """Ce que la personne fait, sport par sport, sur les 8 dernières semaines."""
     return analyze(activities(conn, user["id"]), today, user["hr_rest"], user["hr_max"])
 
 
-def create_block(conn: Connection, user: dict, prefs: Preferences, today: date) -> tuple[int, dict]:
+def create_block(conn: Connection, user: UserRow, prefs: Preferences, today: date) -> tuple[int, dict]:
     """Bloc multisport de 4 semaines, recalculé à partir des activités réelles à chaque nouveau bloc."""
     # Numéro à la suite du dernier bloc (pas du nombre de blocs : un bloc peut avoir été supprimé).
     previous = plans.last_block_number(conn, user["id"])
@@ -239,7 +238,7 @@ def narrate_plan(conn: Connection, settings: Settings, user_id: int, plan_id: in
     return done
 
 
-def _performance_key(conn, user: dict, today: date) -> tuple:
+def _performance_key(conn, user: UserRow, today: date) -> tuple:
     """Change dès que les activités, leurs meilleurs efforts ou les FC du profil changent."""
     return (*activities_repo.fingerprint(conn, user["id"]), user["hr_rest"], user["hr_max"], today)
 
@@ -247,7 +246,7 @@ def _performance_key(conn, user: dict, today: date) -> tuple:
 _predictors: dict[int, tuple[tuple, performance.Predictor]] = {}
 
 
-def predictor(conn, user: dict, today: date) -> performance.Predictor:
+def predictor(conn, user: UserRow, today: date) -> performance.Predictor:
     """Modèle de prédiction de l'utilisateur, recalculé seulement quand ses données changent."""
     key = _performance_key(conn, user, today)
     cached = _predictors.get(user["id"])
@@ -261,7 +260,7 @@ def predictor(conn, user: dict, today: date) -> performance.Predictor:
     return cached[1]
 
 
-def performance_summary(conn, user: dict, today: date) -> dict:
+def performance_summary(conn, user: UserRow, today: date) -> dict:
     """Temps estimés du jour, méthode retenue et son erreur mesurée, courbe de progression, records."""
     model = predictor(conn, user, today)
     tomorrow = today + timedelta(days=1)  # « aujourd'hui » : séances du jour comprises
@@ -277,7 +276,7 @@ def performance_summary(conn, user: dict, today: date) -> dict:
     }
 
 
-def check_goal(conn, user: dict, distance_km: float, target_time_s: int, race_date: date, today: date) -> dict:
+def check_goal(conn, user: UserRow, distance_km: float, target_time_s: int, race_date: date, today: date) -> dict:
     model = predictor(conn, user, today)
     prediction = model.predict(today + timedelta(days=1), distance_km * 1000)
     if prediction is None:

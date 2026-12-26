@@ -13,6 +13,7 @@ from coach.config import Settings
 from coach.db import connect
 from coach.ingest.fit_files import ImportProgress
 from coach.ingest.garmin import SyncProgress
+from coach.rows import UserRow
 
 SESSION_COOKIE = "coach_session"
 
@@ -65,7 +66,7 @@ def current_user(
     conn: Conn,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None,
     coach_session: Annotated[str | None, Cookie()] = None,
-) -> dict:
+) -> UserRow:
     # Une API key fournie est seule prise en compte : une clé invalide n'est pas rattrapée par le cookie.
     if credentials is not None:
         user = auth.user_for_api_key(conn, credentials.credentials)
@@ -78,21 +79,24 @@ def current_user(
     return user
 
 
-User = Annotated[dict, Depends(current_user)]
+User = Annotated[UserRow, Depends(current_user)]
 
 
-def admin_user(user: User) -> dict:
+def admin_user(user: User) -> UserRow:
     if not user["is_admin"]:
         raise HTTPException(403, "Réservé aux administrateurs")
     return user
 
 
-Admin = Annotated[dict, Depends(admin_user)]
+Admin = Annotated[UserRow, Depends(admin_user)]
 
 
-def public_user(user: dict) -> dict:
-    return {**{k: user[k] for k in ("id", "username", "display_name", "hr_rest", "hr_max")},
-            "is_admin": bool(user["is_admin"]), "api_key": user.get("api_key")}
+def public_user(user: UserRow) -> dict:
+    """Le compte sans son mot de passe."""
+    return {
+        "id": user["id"], "username": user["username"], "display_name": user["display_name"],
+        "hr_rest": user["hr_rest"], "hr_max": user["hr_max"], "is_admin": user["is_admin"], "api_key": user["api_key"],
+    }
 
 
 def public_user_by_id(conn, user_id: int) -> dict:

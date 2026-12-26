@@ -28,7 +28,7 @@ De haut en bas. Un module n'importe que des couches inférieures.
 | Calcul de base | `load.py`, `activity.py` | TRIMP / Banister ; lecture des courbes dans les FIT. |
 | Classement | `sports.py` | Catégorie d'une activité (course, vélo, natation, salle, autre), analyse sur 8 semaines. |
 | Accès aux données | `repositories/` | Le SQL, un module par sujet. **Toute requête est filtrée par `user_id`.** Mise en place en cours ([plan](plans/active/2026-12-26-repositories.md)). |
-| Socle | `db.py`, `rows.py`, `config.py`, `telemetry.py` | Connexion SQLite + migrations, types des lignes, variables d'environnement, OpenTelemetry. |
+| Socle | `db.py`, `rows.py`, `config.py`, `telemetry.py` | Connexion SQLite, migrations et transaction exclusive, types des lignes, variables d'environnement, OpenTelemetry. |
 
 `api/` contient un routeur par domaine (`accounts`, `admin`, `garmin`, `activities`, `performance`, `plans`), assemblés
 par `create_app`. `api/deps.py` fournit ce qu'ils partagent : base, utilisateur connecté et `Context` (configuration,

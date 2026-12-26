@@ -12,6 +12,7 @@ from coach.config import load_settings
 from coach.db import connect
 from coach.multisport import AXES, Preferences
 from coach.planner import Goal
+from coach.rows import UserRow
 
 
 def _parse_time(value: str) -> int:
@@ -36,7 +37,7 @@ def _user_id(conn, username: str) -> int:
     return row["id"]
 
 
-def _user(conn, username: str) -> dict:
+def _user(conn, username: str) -> UserRow:
     user = auth.user_for_id(conn, _user_id(conn, username))
     if user is None:  # supprimé entre les deux lectures
         sys.exit(f"Utilisateur inconnu : {username}")

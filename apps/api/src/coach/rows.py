@@ -69,3 +69,32 @@ class EffortRow(TypedDict):
     duration_s: float
     avg_hr: int | None
     start_time: str
+
+
+class UserRow(TypedDict):
+    """Table `users`."""
+
+    id: int
+    username: str
+    password_hash: str
+    display_name: str
+    hr_rest: int
+    hr_max: int
+    created_at: str
+    is_admin: bool
+    api_key: str | None
+
+
+class UserSummaryRow(TypedDict):
+    """Un compte dans la page d'administration."""
+
+    id: int
+    username: str
+    display_name: str
+    is_admin: bool
+    created_at: str
+    garmin_connected: bool
+    last_sync_at: str | None
+    garmin_error: str | None
+    activities: int
+    plans: int
