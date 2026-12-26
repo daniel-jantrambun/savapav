@@ -1,11 +1,12 @@
 import { type FormEvent, useState } from "react";
-import { Alert, Button, errorMessage, Field } from "../../shared/ui";
+import { Button, errorMessage, Field } from "../../shared/ui";
+import { useFields } from "../../shared/useFields";
+import { AuthForm } from "./AuthForm";
 import { useAuth } from "./auth";
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const { values, bind } = useFields({ username: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -14,44 +15,37 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await login(username.trim(), password);
+      await login(values.username.trim(), values.password);
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);
     }
   }
 
+  const action = (
+    <Button type="submit" className="w-full" disabled={busy}>
+      {busy ? "Connexion…" : "Se connecter"}
+    </Button>
+  );
+  const intro = "Connectez-vous avec le compte créé pour vous.";
   return (
     <div className="grid min-h-dvh place-items-center px-4">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-surface p-6"
-      >
-        <div>
-          <h1 className="text-xl font-semibold">🏃 Savapav</h1>
-          <p className="mt-1 text-sm text-ink-2">Connectez-vous avec le compte créé pour vous.</p>
-        </div>
+      <AuthForm title="Savapav" intro={intro} error={error} onSubmit={submit} action={action}>
         <Field
           label="Nom d'utilisateur"
           autoComplete="username"
           autoCapitalize="none"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          {...bind("username")}
           required
         />
         <Field
           label="Mot de passe"
           type="password"
           autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          {...bind("password")}
           required
         />
-        {error && <Alert>{error}</Alert>}
-        <Button type="submit" className="w-full" disabled={busy}>
-          {busy ? "Connexion…" : "Se connecter"}
-        </Button>
-      </form>
+      </AuthForm>
     </div>
   );
 }
