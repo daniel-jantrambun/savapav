@@ -1,4 +1,5 @@
 # Fonctions de coach/repositories/ qui n'ont pas de user_id parce qu'elles concernent tous les comptes.
-# [[function]]
-# name = "module.fonction"
-# reason = "pourquoi elle ne peut pas filtrer par utilisateur"
+
+[[function]]
+name = "garmin.user_ids"
+reason = "`coach sync-garmin --all` synchronise tous les comptes connectés"

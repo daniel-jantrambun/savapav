@@ -30,18 +30,15 @@ def _ask_password() -> str:
     return password
 
 
-def _user_id(conn, username: str) -> int:
-    row = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
-    if row is None:
-        sys.exit(f"Utilisateur inconnu : {username}")
-    return row["id"]
-
-
 def _user(conn, username: str) -> UserRow:
-    user = auth.user_for_id(conn, _user_id(conn, username))
-    if user is None:  # supprimé entre les deux lectures
+    user = auth.user_for_username(conn, username)
+    if user is None:
         sys.exit(f"Utilisateur inconnu : {username}")
     return user
+
+
+def _user_id(conn, username: str) -> int:
+    return _user(conn, username)["id"]
 
 
 def _add_user(args, conn, settings) -> None:
@@ -61,12 +58,9 @@ def _set_password(args, conn, settings) -> None:
 
 
 def _list_users(args, conn, settings) -> None:
-    for r in conn.execute(
-        "SELECT u.username, u.display_name, g.connected_at, g.last_sync_at, g.last_error FROM users u "
-        "LEFT JOIN garmin_accounts g ON g.user_id = u.id ORDER BY u.username"
-    ):
-        garmin_info = f"Garmin : dernière synchro {r['last_sync_at'] or 'jamais'}" if r["connected_at"] else ""
-        print(f"{r['username']:<16} {r['display_name']:<20} {garmin_info} {r['last_error'] or ''}")
+    for u in auth.list_users(conn):
+        garmin_info = f"Garmin : dernière synchro {u['last_sync_at'] or 'jamais'}" if u["garmin_connected"] else ""
+        print(f"{u['username']:<16} {u['display_name']:<20} {garmin_info} {u['garmin_error'] or ''}")
 
 
 def _account_commands(sub) -> None:
@@ -95,7 +89,7 @@ def _sync_garmin(args, conn, settings) -> None:
     from coach.ingest import garmin
 
     if args.all:
-        user_ids = [r["user_id"] for r in conn.execute("SELECT user_id FROM garmin_accounts")]
+        user_ids = garmin.connected_users(conn)
     else:
         user_ids = [_user_id(conn, args.user)]
     failed = False

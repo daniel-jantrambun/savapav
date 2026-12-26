@@ -98,3 +98,11 @@ class UserSummaryRow(TypedDict):
     garmin_error: str | None
     activities: int
     plans: int
+
+
+class GarminStatusRow(TypedDict):
+    """État d'un compte Garmin, sans ses jetons."""
+
+    connected_at: str
+    last_sync_at: str | None
+    last_error: str | None

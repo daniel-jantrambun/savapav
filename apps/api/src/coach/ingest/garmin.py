@@ -21,6 +21,7 @@ from garminconnect.exceptions import GarminConnectTooManyRequestsError
 from opentelemetry import trace
 
 from coach.ingest.fit_files import import_directory
+from coach.repositories import garmin as garmin_accounts
 from coach.telemetry import tracer
 
 MFA_TTL_S = 10 * 60
@@ -106,11 +107,7 @@ def _fernet(secret_key: str | None) -> Fernet:
 
 def _save_tokens(conn, user_id: int, client: Garmin, secret_key: str | None) -> None:
     encrypted = _fernet(secret_key).encrypt(client.client.dumps().encode())
-    conn.execute(
-        "INSERT INTO garmin_accounts (user_id, tokens_encrypted) VALUES (?, ?) "
-        "ON CONFLICT (user_id) DO UPDATE SET tokens_encrypted = excluded.tokens_encrypted, last_error = NULL",
-        (user_id, encrypted),
-    )
+    garmin_accounts.save_tokens(conn, user_id, encrypted)
     conn.commit()
 
 
@@ -146,15 +143,18 @@ def complete_mfa(conn, user_id: int, code: str, secret_key: str | None) -> None:
 
 
 def disconnect(conn, user_id: int) -> None:
-    conn.execute("DELETE FROM garmin_accounts WHERE user_id = ?", (user_id,))
+    garmin_accounts.delete(conn, user_id)
     conn.commit()
 
 
 def status(conn, user_id: int) -> dict:
-    row = conn.execute(
-        "SELECT connected_at, last_sync_at, last_error FROM garmin_accounts WHERE user_id = ?", (user_id,)
-    ).fetchone()
-    return {"connected": row is not None, **(dict(row) if row else {})}
+    account = garmin_accounts.status(conn, user_id)
+    return {"connected": account is not None, **(account or {})}
+
+
+def connected_users(conn) -> list[int]:
+    """Identifiants des utilisateurs à synchroniser (`coach sync-garmin --all`)."""
+    return garmin_accounts.user_ids(conn)
 
 
 @tracer.start_as_current_span("garmin.sync")
@@ -165,13 +165,13 @@ def sync(conn, user_id: int, fit_dir: Path, secret_key: str | None, limit: int =
     span = trace.get_current_span()
     span.set_attributes({"user.id": user_id, "garmin.full": full, "garmin.limit": limit})
     progress = progress or SyncProgress()
-    row = conn.execute("SELECT tokens_encrypted FROM garmin_accounts WHERE user_id = ?", (user_id,)).fetchone()
-    if row is None:
+    tokens = garmin_accounts.tokens(conn, user_id)
+    if tokens is None:
         raise GarminError("Compte Garmin non connecté")
     fernet = _fernet(secret_key)
     with _diagnostics() as warnings:
         try:
-            result = _sync(conn, user_id, fit_dir, secret_key, limit, fernet, row, full, progress,
+            result = _sync(conn, user_id, fit_dir, secret_key, limit, fernet, tokens, full, progress,
                            (FULL_SYNC_DELAY_S if delay_s is None else delay_s) if full else 0)
             progress.finish()
             span.set_attributes({"garmin.found": progress.found, "garmin.downloaded": progress.downloaded,
@@ -179,13 +179,13 @@ def sync(conn, user_id: int, fit_dir: Path, secret_key: str | None, limit: int =
             return result
         except GarminError as e:
             progress.finish(str(e))
-            conn.execute("UPDATE garmin_accounts SET last_error = ? WHERE user_id = ?", (str(e), user_id))
+            garmin_accounts.save_error(conn, user_id, str(e))
             conn.commit()
             raise
         except Exception as e:
             error = _error("Synchro Garmin échouée", e, warnings)
             progress.finish(str(error))
-            conn.execute("UPDATE garmin_accounts SET last_error = ? WHERE user_id = ?", (str(error), user_id))
+            garmin_accounts.save_error(conn, user_id, str(error))
             conn.commit()
             raise error from e
 
@@ -219,9 +219,9 @@ def _download(client, target: Path, activities: list[dict], progress: SyncProgre
         progress.downloaded += 1
 
 
-def _sync(conn, user_id, fit_dir, secret_key, limit, fernet, row, full, progress, delay_s) -> tuple[int, int]:
+def _sync(conn, user_id, fit_dir, secret_key, limit, fernet, tokens, full, progress, delay_s) -> tuple[int, int]:
     client = Garmin()
-    client.login(tokenstore=fernet.decrypt(row["tokens_encrypted"]).decode())
+    client.login(tokenstore=fernet.decrypt(tokens).decode())
     target = fit_dir / str(user_id) / "garmin"
     target.mkdir(parents=True, exist_ok=True)
     failure: Exception | None = None
@@ -245,10 +245,7 @@ def _sync(conn, user_id, fit_dir, secret_key, limit, fernet, row, full, progress
         ) from failure
     if failure is not None:
         raise failure
-    conn.execute(
-        "UPDATE garmin_accounts SET last_sync_at = ?, last_error = NULL WHERE user_id = ?",
-        (datetime.now(UTC).isoformat(), user_id),
-    )
+    garmin_accounts.save_success(conn, user_id, datetime.now(UTC).isoformat())
     conn.commit()
     return imported, skipped
 

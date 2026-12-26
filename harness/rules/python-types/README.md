@@ -15,8 +15,8 @@ sans annotation. Pas de baseline : aucune erreur n'est admise.
 - `[import-untyped]` : bibliothèque sans types, à ajouter à la liste de `mypy.toml`.
 - `cast` ou `# type: ignore[code]` : seulement si une bibliothèque annonce un type faux, avec un commentaire qui le dit.
 
-**Limite** : un `dict` sans type précis accepte n'importe quelle clé. Les lignes de la base seront typées par les étapes
-suivantes du [plan](../../../docs/plans/active/2026-12-26-repositories.md).
+**Limite** : un `dict` sans type précis accepte n'importe quelle clé. Les lignes de la base ont un type dans
+`coach/rows.py`, comparé au schéma par `tests/test_rows.py`.
 
 **Lancement** : `harness/check.sh python-types`. Demande le paquet installé (`uv sync --project apps/api`).
 Tests : `../../../apps/api/.venv/bin/python -m unittest` dans ce dossier.

@@ -1,6 +1,0 @@
-# Appels SQL encore hors de coach/repositories/ à l'arrivée de la règle (ADR 0024). Cette liste ne peut que rétrécir.
-# Après avoir déplacé du SQL : harness/rules/python-sql/check.sh --tighten
-
-[sql_calls]
-"cli.py" = 3
-"ingest/garmin.py" = 7

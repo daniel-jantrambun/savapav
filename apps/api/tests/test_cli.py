@@ -61,6 +61,18 @@ def test_add_user_twice_fails(run, conn):
     assert isinstance(code, str) and out == ""
 
 
+def test_list_users_shows_garmin(run, conn):
+    conn.execute("INSERT INTO garmin_accounts (user_id, tokens_encrypted, last_sync_at, last_error)"
+                 " VALUES (1, x'00', NULL, NULL), (2, x'00', '2026-12-01', 'jetons expirés')")
+    conn.commit()
+    auth.create_user(conn, "carole", PASSWORD, "Carole")
+    assert run("list-users")[1].splitlines() == [
+        f"{'alice':<16} {'alice':<20} Garmin : dernière synchro jamais ",
+        f"{'bob':<16} {'bob':<20} Garmin : dernière synchro 2026-12-01 jetons expirés",
+        f"{'carole':<16} {'Carole':<20}  ",
+    ]
+
+
 def test_add_user_password_mismatch(run, conn, monkeypatch):
     answers = iter([PASSWORD, "autre"])
     monkeypatch.setattr(cli.getpass, "getpass", lambda _: next(answers))
