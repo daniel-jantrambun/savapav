@@ -2,11 +2,12 @@
 
 **Vérifie** (import-linter, contrats dans `importlinter.toml`) :
 
-1. Les couches du backend : `api`/`cli` → `service` → métier → calcul de base → classement → socle. Un module
+1. Les couches du backend : `api`/`cli` → `service` → métier → calcul de base → classement → `repositories` → socle. Un module
    n'importe jamais une couche supérieure.
 2. Le calcul pur (`load`, `planner`, `multisport`, `sports`, `performance`) n'importe ni base, ni config, ni
    web, ni réseau.
 3. `llm.py` n'importe ni la base ni les planificateurs.
+4. `api`/`cli` n'importent pas `repositories` directement : ils passent par `service.py`.
 
 **Pourquoi** : [ADR 0003](../../../docs/decisions/0003-le-llm-ne-touche-pas-aux-chiffres.md),
 [ADR 0004](../../../docs/decisions/0004-calcul-pur-separe-de-la-base.md) ; couches dans

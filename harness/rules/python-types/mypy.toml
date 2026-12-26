@@ -9,6 +9,11 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 warn_unused_configs = true
 
+# L'accès à la base doit être entièrement annoté.
+[[tool.mypy.overrides]]
+module = ["coach.repositories.*", "coach.rows"]
+disallow_untyped_defs = true
+
 # Bibliothèques publiées sans types. Ne pas en ajouter une qui a des types : un import faux ne se verrait plus.
 [[tool.mypy.overrides]]
 module = ["fitdecode.*", "yoyo.*"]

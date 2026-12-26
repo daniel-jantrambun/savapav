@@ -23,11 +23,12 @@ De haut en bas. Un module n'importe que des couches inférieures.
 | Couche | Modules | Rôle |
 |---|---|---|
 | Façades | `api/`, `cli.py` | FastAPI (`create_app(settings)`) et CLI `coach`. Minces : déléguer à `service.py`. |
-| Service | `service.py` | Opérations partagées API/CLI. Lit la base et passe les données au calcul. **Toute requête est filtrée par `user_id`.** |
+| Service | `service.py` | Opérations partagées API/CLI. Lit la base par les repositories, passe les données au calcul, valide les transactions (`commit`). |
 | Métier | `planner.py`, `multisport.py`, `performance.py`, `efforts.py`, `llm.py`, `auth.py`, `ingest/` | Planificateurs et garde-fous, prédiction, meilleurs efforts, rédaction LLM, comptes, import. |
 | Calcul de base | `load.py`, `activity.py` | TRIMP / Banister ; lecture des courbes dans les FIT. |
 | Classement | `sports.py` | Catégorie d'une activité (course, vélo, natation, salle, autre), analyse sur 8 semaines. |
-| Socle | `db.py`, `config.py`, `telemetry.py` | Connexion SQLite + migrations, variables d'environnement, OpenTelemetry. |
+| Accès aux données | `repositories/` | Le SQL, un module par sujet. **Toute requête est filtrée par `user_id`.** Mise en place en cours ([plan](plans/active/2026-12-26-repositories.md)). |
+| Socle | `db.py`, `rows.py`, `config.py`, `telemetry.py` | Connexion SQLite + migrations, types des lignes, variables d'environnement, OpenTelemetry. |
 
 `api/` contient un routeur par domaine (`accounts`, `admin`, `garmin`, `activities`, `performance`, `plans`), assemblés
 par `create_app`. `api/deps.py` fournit ce qu'ils partagent : base, utilisateur connecté et `Context` (configuration,
@@ -72,4 +73,5 @@ Conventions : [design/](design/).
 ## Tests
 
 `apps/api/tests/test_api.py` crée une base temporaire (`dataclasses.replace(load_settings(), …)` avec `tmp_path`) et
-appelle `TestClient(create_app(settings))`. Réutiliser ces fixtures, ne jamais écrire dans `data/`.
+appelle `TestClient(create_app(settings))`. Fixtures communes dans `conftest.py` (`conn`, `alice`, `bob`, et `other`, une
+deuxième connexion pour vérifier qu'une écriture est validée). Ne jamais écrire dans `data/`.

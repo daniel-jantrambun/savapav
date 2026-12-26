@@ -30,7 +30,8 @@ cd apps/web && npx vitest run src/shared/format.test.ts -t "parseTime"   # un se
 
 1. Le LLM ne touche jamais aux chiffres : son texte va dans `plan_texts`, le plan JSON n'est jamais réécrit.
 2. Aucun plan sans `validate_plan` / `validate_block` ; on ne contourne pas un garde-fou, on le signale.
-3. Toute requête de `service.py` est filtrée par `user_id`.
+3. Le SQL s'écrit dans `coach/repositories/`, filtré par `user_id` et sans `commit`
+   ([python-sql](harness/rules/python-sql/README.md)).
 4. `api/` et `cli.py` passent par `service.py` ; les modules de calcul ne touchent ni base, ni config, ni réseau.
 5. Schéma : nouvelle migration yoyo, jamais de modification d'une migration existante.
 6. Tests sur base temporaire (fixtures de `apps/api/tests/test_api.py`), jamais dans `data/`.
