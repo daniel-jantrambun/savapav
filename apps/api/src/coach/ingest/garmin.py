@@ -13,6 +13,7 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 from cryptography.fernet import Fernet
 from garminconnect import Garmin
@@ -103,7 +104,7 @@ def _fernet(secret_key: str | None) -> Fernet:
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret_key.encode()).digest()))
 
 
-def _save_tokens(conn, user_id: int, client: Garmin, secret_key: str) -> None:
+def _save_tokens(conn, user_id: int, client: Garmin, secret_key: str | None) -> None:
     encrypted = _fernet(secret_key).encrypt(client.client.dumps().encode())
     conn.execute(
         "INSERT INTO garmin_accounts (user_id, tokens_encrypted) VALUES (?, ?) "
@@ -136,7 +137,7 @@ def complete_mfa(conn, user_id: int, code: str, secret_key: str | None) -> None:
         raise GarminError("Aucune connexion Garmin en attente (ou délai dépassé) : recommencez")
     with _diagnostics() as warnings:
         try:
-            client.resume_login(None, code)
+            client.resume_login({}, code)  # même instance : elle a gardé l'état de la connexion
         except Exception as e:
             # Un code faux laisse la connexion en attente : on peut réessayer.
             raise _error("Code MFA refusé", e, warnings) from e
@@ -226,7 +227,8 @@ def _sync(conn, user_id, fit_dir, secret_key, limit, fernet, row, full, progress
     failure: Exception | None = None
     try:
         progress.phase = "liste"
-        activities = _list_all(client, progress) if full else client.get_activities(0, limit)
+        # Selon ses annotations, la bibliothèque peut aussi renvoyer un dict ; ici, c'est toujours une liste.
+        activities = _list_all(client, progress) if full else cast(list[dict], client.get_activities(0, limit))
         progress.found = len(activities)
         _download(client, target, activities, progress, delay_s)
     except Exception as e:  # on importe quand même ce qui a été téléchargé avant l'erreur

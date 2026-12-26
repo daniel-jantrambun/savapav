@@ -65,7 +65,7 @@ def _configure_providers() -> None:
     # OTEL_SERVICE_NAME et OTEL_RESOURCE_ATTRIBUTES (project=savapav…) sont lus par Resource.create ; un attribut
     # passé ici l'emporterait sur eux, d'où le nom par défaut posé seulement s'ils n'en donnent pas.
     resource = Resource.create()
-    if resource.attributes.get(SERVICE_NAME, "").startswith("unknown_service"):
+    if str(resource.attributes.get(SERVICE_NAME, "")).startswith("unknown_service"):
         resource = resource.merge(Resource({SERVICE_NAME: "savapav"}))
 
     tracer_provider = TracerProvider(resource=resource)

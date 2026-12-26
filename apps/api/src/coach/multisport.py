@@ -9,6 +9,7 @@ l'enregistrement.
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
+from typing import TypedDict
 
 from coach.sports import BIKE, GYM, PLANNED, RUN, SWIM
 
@@ -240,7 +241,17 @@ def _session(sport: str, kind: str, minutes: int, day: date, refs: dict, gym_foc
     return s
 
 
-def _assign_days(drafts: list[dict]) -> list[int]:
+class _Draft(TypedDict):
+    """Séance d'une semaine, avant d'avoir un jour."""
+
+    sport: str
+    kind: str
+    minutes: int
+    hard: bool
+    focus: str | None
+
+
+def _assign_days(drafts: list[_Draft]) -> list[int]:
     """Place les séances dans la semaine : sorties longues, puis intensité (jamais deux jours de suite),
     puis salle, puis le reste. Une séance par jour tant qu'on peut garder un jour de repos."""
     per_day = 1 if len(drafts) <= 6 else MAX_SESSIONS_PER_DAY
@@ -328,7 +339,7 @@ def build_block(prefs: Preferences, analysis: dict, today: date, number: int = 1
     block_weeks = []
     for k in range(BLOCK_WEEKS):
         deload = k == BLOCK_WEEKS - 1
-        drafts = []
+        drafts: list[_Draft] = []
         for s in sports:
             kinds = _kinds(s, prefs.focus[s], counts[s], hard[s], deload)
             focus_cycle = GYM_FOCUS[prefs.focus[s]] if s == GYM else []

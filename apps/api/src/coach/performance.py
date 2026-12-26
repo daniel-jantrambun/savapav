@@ -249,8 +249,8 @@ class Predictor:
         if base is None:
             return None
         value, source = base
-        if self.model is not None:
-            features = self.history.features(when, self.efforts, distance_m)
+        features = self.history.features(when, self.efforts, distance_m) if self.model is not None else None
+        if features is not None:
             value *= math.exp(_predict(self.model, features))
         return {
             "distance_m": distance_m,

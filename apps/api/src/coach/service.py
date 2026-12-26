@@ -92,7 +92,7 @@ def activities_with_category(conn, user_id: int, cat: str | None = None, limit: 
     rows = rows[offset:]
     return _with_multisport(conn, user_id, rows[:limit] if limit else rows)
 
-def activities_with_category_and_weeks(conn, user_id: int, cat: str,
+def activities_with_category_and_weeks(conn, user_id: int, cat: str | None,
                              weeks: int , limit: int | None = None, hidden: bool = False) -> list[dict]:
     ## Récupère les activités d'un utilisateur sur un nombre de semaines donné.
     since = stats_start(date.today(), weeks) if weeks else None

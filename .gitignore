@@ -5,6 +5,7 @@ __pycache__/
 data/
 ollama/
 .ruff_cache/
+.mypy_cache/
 .pytest_cache/
 apps/web/node_modules/
 apps/web/dist/

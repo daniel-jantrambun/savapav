@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6", "import-linter>=2.1"]
+dev = ["pytest>=8", "ruff>=0.6", "import-linter>=2.1", "mypy>=2.4"]
 
 [project.scripts]
 coach = "coach.cli:main"
