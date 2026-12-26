@@ -1,0 +1,13 @@
+language js(typescript, jsx)
+
+// Le résultat d'une action va dans un toast ; `Alert` montre l'état de la page (kind fixe : erreur ou information).
+or {
+  JsxOpeningElement() as $alert where {
+    $alert <: r"(?s)\s*<Alert\b.*\bkind=(?:\"success\"|\{\s*(?:\"success\"|[\w.?]+)\s*\}).*",
+    register_diagnostic(span=$alert, message="Le résultat d'une action s'affiche avec toast.success() ou toast.error() (shared/toast.tsx), pas dans une Alert.", severity="error")
+  },
+  JsCallExpression(callee=$callee) as $call where {
+    $callee <: r"\s*(?:window\.)?alert",
+    register_diagnostic(span=$call, message="Pas de alert() du navigateur : utiliser toast.success() ou toast.error() (shared/toast.tsx).", severity="error")
+  }
+}

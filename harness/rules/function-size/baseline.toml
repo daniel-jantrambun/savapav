@@ -51,12 +51,12 @@ lines = 77
 [[function]]
 file = "apps/web/src/domains/accounts/Accounts.tsx"
 name = "AccountRow"
-lines = 125
+lines = 117
 
 [[function]]
 file = "apps/web/src/domains/accounts/Accounts.tsx"
 name = "NewAccountCard"
-lines = 81
+lines = 74
 
 [[function]]
 file = "apps/web/src/domains/accounts/Login.tsx"
@@ -66,23 +66,18 @@ lines = 53
 [[function]]
 file = "apps/web/src/domains/accounts/Profile.tsx"
 name = "APIKeyCard"
-lines = 71
-
-[[function]]
-file = "apps/web/src/domains/accounts/Profile.tsx"
-name = "DataCard"
-lines = 53
+lines = 69
 
 [[function]]
 file = "apps/web/src/domains/accounts/Profile.tsx"
 name = "GarminCard"
-lines = 146
+lines = 136
 complexity = 17
 
 [[function]]
 file = "apps/web/src/domains/accounts/Profile.tsx"
 name = "ProfileCard"
-lines = 59
+lines = 58
 
 [[function]]
 file = "apps/web/src/domains/accounts/Setup.tsx"
@@ -92,8 +87,8 @@ lines = 74
 [[function]]
 file = "apps/web/src/domains/activities/Activities.tsx"
 name = "ActivitiesPage"
-lines = 265
-complexity = 30
+lines = 256
+complexity = 26
 
 [[function]]
 file = "apps/web/src/domains/activities/ActivityList.tsx"
@@ -134,13 +129,13 @@ lines = 128
 [[function]]
 file = "apps/web/src/domains/plan/Plan.tsx"
 name = "BlockHeader"
-lines = 79
+lines = 72
 
 [[function]]
 file = "apps/web/src/domains/plan/Plan.tsx"
 name = "PlanPage"
-lines = 186
-complexity = 27
+lines = 184
+complexity = 16
 
 [[function]]
 file = "apps/web/src/domains/plan/Plan.tsx"

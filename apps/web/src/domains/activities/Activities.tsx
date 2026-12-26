@@ -1,5 +1,6 @@
 import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { toast } from "../../shared/toast";
 import {
   Alert,
   Button,
@@ -31,12 +32,10 @@ const PHASE_LABELS: Record<NonNullable<SyncProgress["phase"]>, string> = {
   erreur: "Synchronisation complète interrompue",
 };
 
-type Message = { kind: "error" | "success"; text: string };
-
-function importResult(p: ImportProgress): Message {
-  if (p.error) return { kind: "error", text: p.error };
+function showImportResult(p: ImportProgress) {
+  if (p.error) return toast.error(p.error);
   const skipped = p.skipped ? `, ${p.skipped} fichier(s) ignoré(s)` : "";
-  return { kind: "success", text: `${p.imported ?? 0} activité(s) importée(s)${skipped}.` };
+  toast.success(`${p.imported ?? 0} activité(s) importée(s)${skipped}.`);
 }
 
 // Fraîcheur (TSB) : la couleur est doublée d'une icône et d'un libellé.
@@ -57,7 +56,7 @@ export function ActivitiesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [load, setLoad] = useState<LoadPoint[] | null>(null);
   const [garmin, setGarmin] = useState<GarminStatus | null>(null);
-  const [message, setMessage] = useState<Message | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"import" | "sync" | null>(null);
   const [confirmFull, setConfirmFull] = useState(false);
   const [fullSync, setFullSync] = useState<SyncProgress | null>(null);
@@ -76,8 +75,9 @@ export function ActivitiesPage() {
         setHasMore(a.length > PAGE_SIZE);
         setLoad(l);
         setGarmin(g);
+        setLoadError(null);
       })
-      .catch((e) => setMessage({ kind: "error", text: errorMessage(e) }));
+      .catch((e) => setLoadError(errorMessage(e)));
   }, [showHidden]);
 
   useEffect(reload, [reload]);
@@ -120,7 +120,7 @@ export function ActivitiesPage() {
         .then((p) => {
           if (p.running) return setImportJob(p);
           setImportJob(null);
-          setMessage(importResult(p));
+          showImportResult(p);
           reload();
         })
         .catch(() => {});
@@ -131,12 +131,13 @@ export function ActivitiesPage() {
   async function loadMore() {
     const shown = activities ?? [];
     setLoadingMore(true);
+    toast.clear();
     try {
       const next = await activitiesApi.activities(PAGE_SIZE + 1, undefined, shown.length, showHidden);
       setActivities([...shown, ...next.slice(0, PAGE_SIZE)]);
       setHasMore(next.length > PAGE_SIZE);
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setLoadingMore(false);
     }
@@ -144,11 +145,11 @@ export function ActivitiesPage() {
 
   async function startFullSync() {
     setConfirmFull(false);
-    setMessage(null);
+    toast.clear();
     try {
       setFullSync(await activitiesApi.garminSyncAll());
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     }
   }
 
@@ -157,11 +158,11 @@ export function ActivitiesPage() {
     event.target.value = "";
     if (!file) return;
     setBusy("import");
-    setMessage(null);
+    toast.clear();
     try {
       setImportJob(await activitiesApi.importFile(file));
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -169,13 +170,13 @@ export function ActivitiesPage() {
 
   async function sync() {
     setBusy("sync");
-    setMessage(null);
+    toast.clear();
     try {
       const { imported } = await activitiesApi.garminSync();
-      setMessage({ kind: "success", text: `Synchro Garmin terminée : ${imported} activité(s) à jour.` });
+      toast.success(`Synchro Garmin terminée : ${imported} activité(s) à jour.`);
       reload();
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -186,7 +187,7 @@ export function ActivitiesPage() {
 
   return (
     <>
-      {message && <Alert kind={message.kind}>{message.text}</Alert>}
+      {loadError && <Alert>{loadError}</Alert>}
 
       <Card title="Forme et fatigue">
         {load === null ? (
@@ -255,18 +256,7 @@ export function ActivitiesPage() {
           l'historique. Fichier .fit, ou le .zip de l'export complet Garmin (Compte → Exporter vos données)
           tel quel.
         </p>
-        {busy === "import" && (
-          <div className="mt-4">
-            <Spinner label="Envoi du fichier…" />
-          </div>
-        )}
-        {importJob?.running && (
-          <div className="mt-4" aria-live="polite">
-            <Spinner
-              label={`Import en cours : ${importJob.files ?? 0} fichier(s) lu(s), ${importJob.imported ?? 0} activité(s) importée(s)…`}
-            />
-          </div>
-        )}
+        <ImportStatus sending={busy === "import"} job={importJob} />
         {fullSync && <FullSyncStatus progress={fullSync} />}
       </Card>
 
@@ -313,6 +303,25 @@ export function ActivitiesPage() {
           </>
         )}
       </Card>
+    </>
+  );
+}
+
+function ImportStatus({ sending, job }: { sending: boolean; job: ImportProgress | null }) {
+  return (
+    <>
+      {sending && (
+        <div className="mt-4">
+          <Spinner label="Envoi du fichier…" />
+        </div>
+      )}
+      {job?.running && (
+        <div className="mt-4" aria-live="polite">
+          <Spinner
+            label={`Import en cours : ${job.files ?? 0} fichier(s) lu(s), ${job.imported ?? 0} activité(s) importée(s)…`}
+          />
+        </div>
+      )}
     </>
   );
 }

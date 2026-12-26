@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { AuthProvider } from "../domains/accounts";
+import { Toaster } from "../shared/toast";
 import { App } from "./App";
 import "./index.css";
 
@@ -14,6 +15,7 @@ createRoot(root).render(
       <AuthProvider>
         <App />
       </AuthProvider>
+      <Toaster />
     </BrowserRouter>
   </StrictMode>,
 );

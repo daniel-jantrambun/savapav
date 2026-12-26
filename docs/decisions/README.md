@@ -27,3 +27,4 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 | [0020](0020-front-par-domaines.md) | Le front est découpé par domaines | acceptée |
 | [0021](0021-un-worktree-par-tache.md) | Un worktree git par tâche | acceptée |
 | [0022](0022-boutons-de-taille-stable.md) | Les boutons gardent leur taille quand leur contenu change | acceptée |
+| [0023](0023-toasts-pour-les-actions.md) | Le résultat d'une action s'affiche dans un toast | acceptée |

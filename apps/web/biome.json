@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "formatter": { "indentStyle": "space", "lineWidth": 110, "indentWidth": 2 },
-  "plugins": ["../../harness/rules/stable-buttons/stable-buttons.grit"],
+  "plugins": [
+    "../../harness/rules/stable-buttons/stable-buttons.grit",
+    "../../harness/rules/action-toasts/action-toasts.grit"
+  ],
   "css": { "parser": { "tailwindDirectives": true } }
 }

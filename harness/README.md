@@ -28,6 +28,7 @@ Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook
 | [web-structure](rules/web-structure/) | Front découpé en `app/`, `domains/`, `shared/`, et sens des imports | dependency-cruiser, script Python | [ADR 0020](../docs/decisions/0020-front-par-domaines.md) |
 | [worktree](rules/worktree/) | Chaque tâche dans un worktree, dépôt principal intact (poste de travail seulement) | script git | [ADR 0021](../docs/decisions/0021-un-worktree-par-tache.md) |
 | [stable-buttons](rules/stable-buttons/) | Aucun bouton du front ne change de taille avec son contenu | plugin Biome | [ADR 0022](../docs/decisions/0022-boutons-de-taille-stable.md) |
+| [action-toasts](rules/action-toasts/) | Le résultat d'une action s'affiche dans un toast, pas dans une `Alert` | plugin Biome | [ADR 0023](../docs/decisions/0023-toasts-pour-les-actions.md) |
 
 ## Ajouter une règle
 
@@ -35,4 +36,6 @@ Dans Claude Code : un hook `Stop` (`.claude/settings.json` → [claude-stop-hook
    configurer un outil existant plutôt qu'écrire un script quand c'est possible.
 2. Un message d'échec qui dit **comment corriger** : c'est un agent qui le lit.
 3. `rules/<règle>/README.md`, une ligne dans le tableau ci-dessus, un ADR.
+   Règle sur le JSX : un plugin Biome `rules/<règle>/<règle>.grit`, lancé par [biome-plugin.sh](biome-plugin.sh) et déclaré
+   dans `apps/web/biome.json`.
 4. Si le code actuel ne passe pas : une baseline qui ne peut que rétrécir, pas une règle désactivée.

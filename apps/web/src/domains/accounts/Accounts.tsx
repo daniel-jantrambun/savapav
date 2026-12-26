@@ -1,39 +1,38 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { toast } from "../../shared/toast";
 import { Alert, Button, Card, errorMessage, Field, Spinner, StableLabel } from "../../shared/ui";
 import { type Account, accountsApi } from "./api";
 import { useUser } from "./auth";
 
-type Message = { kind: "error" | "success"; text: string } | null;
-
 /** Administration des comptes de la famille (admins uniquement). */
 export function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const [message, setMessage] = useState<Message>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     accountsApi
       .accounts()
       .then(setAccounts)
-      .catch((e) => setMessage({ kind: "error", text: errorMessage(e) }));
+      .catch((e) => setLoadError(errorMessage(e)));
   }, []);
 
   useEffect(reload, [reload]);
 
   return (
     <>
-      {message && <Alert kind={message.kind}>{message.text}</Alert>}
+      {loadError && <Alert>{loadError}</Alert>}
       <Card title={accounts ? `Comptes (${accounts.length})` : "Comptes"}>
         {accounts === null ? (
           <Spinner />
         ) : (
           <ul className="divide-y divide-border">
             {accounts.map((account) => (
-              <AccountRow key={account.id} account={account} onChange={reload} onMessage={setMessage} />
+              <AccountRow key={account.id} account={account} onChange={reload} />
             ))}
           </ul>
         )}
       </Card>
-      <NewAccountCard onCreated={reload} onMessage={setMessage} />
+      <NewAccountCard onCreated={reload} />
     </>
   );
 }
@@ -45,15 +44,7 @@ function garminState(account: Account): string {
   return `synchro le ${new Date(account.last_sync_at).toLocaleDateString("fr-FR")}`;
 }
 
-function AccountRow({
-  account,
-  onChange,
-  onMessage,
-}: {
-  account: Account;
-  onChange: () => void;
-  onMessage: (m: Message) => void;
-}) {
+function AccountRow({ account, onChange }: { account: Account; onChange: () => void }) {
   const me = useUser();
   const isMe = account.id === me.id;
   const [mode, setMode] = useState<"idle" | "password" | "delete">("idle");
@@ -62,15 +53,15 @@ function AccountRow({
 
   async function run(action: () => Promise<void>, success: string) {
     setBusy(true);
-    onMessage(null);
+    toast.clear();
     try {
       await action();
-      onMessage({ kind: "success", text: success });
+      toast.success(success);
       setMode("idle");
       setPassword("");
       onChange();
     } catch (e) {
-      onMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -171,13 +162,7 @@ function AccountRow({
   );
 }
 
-function NewAccountCard({
-  onCreated,
-  onMessage,
-}: {
-  onCreated: () => void;
-  onMessage: (m: Message) => void;
-}) {
+function NewAccountCard({ onCreated }: { onCreated: () => void }) {
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -187,7 +172,7 @@ function NewAccountCard({
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    onMessage(null);
+    toast.clear();
     try {
       const user = await accountsApi.createAccount({
         username: username.trim(),
@@ -195,17 +180,16 @@ function NewAccountCard({
         display_name: displayName.trim() || undefined,
         is_admin: isAdmin,
       });
-      onMessage({
-        kind: "success",
-        text: `Compte de ${user.display_name} créé. Transmettez-lui son nom d'utilisateur (${user.username}) et son mot de passe.`,
-      });
+      toast.success(
+        `Compte de ${user.display_name} créé. Transmettez-lui son nom d'utilisateur (${user.username}) et son mot de passe.`,
+      );
       setDisplayName("");
       setUsername("");
       setPassword("");
       setIsAdmin(false);
       onCreated();
     } catch (e) {
-      onMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }

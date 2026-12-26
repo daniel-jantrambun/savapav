@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { LineChart } from "../../shared/charts";
 import { dayLabel, pace, raceTime } from "../../shared/format";
+import { toast } from "../../shared/toast";
 import { Alert, Button, Card, errorMessage, Spinner } from "../../shared/ui";
 import { type Performance, performanceApi } from "./api";
 import { RACE_LABELS } from "./format";
@@ -39,11 +40,11 @@ export function PerformanceCard() {
   }, []);
 
   async function rescan() {
-    setError(null);
+    toast.clear();
     try {
       setData(await performanceApi.rescanPerformance());
     } catch (e) {
-      setError(errorMessage(e));
+      toast.error(errorMessage(e));
     }
   }
 

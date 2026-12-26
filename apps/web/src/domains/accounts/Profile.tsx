@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { toast } from "../../shared/toast";
 import {
   Alert,
   Button,
@@ -11,8 +12,6 @@ import {
 } from "../../shared/ui";
 import { accountsApi, type GarminStatus } from "./api";
 import { useAuth, useUser } from "./auth";
-
-type Message = { kind: "error" | "success"; text: string } | null;
 
 export function ProfilePage() {
   const { logout } = useAuth();
@@ -36,10 +35,10 @@ function ProfileCard() {
   const [name, setName] = useState(user.display_name);
   const [hrRest, setHrRest] = useState(String(user.hr_rest));
   const [hrMax, setHrMax] = useState(String(user.hr_max));
-  const [message, setMessage] = useState<Message>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    toast.clear();
     try {
       setUser(
         await accountsApi.updateMe({
@@ -48,9 +47,9 @@ function ProfileCard() {
           hr_max: Number(hrMax),
         }),
       );
-      setMessage({ kind: "success", text: "Profil enregistré." });
+      toast.success("Profil enregistré.");
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     }
   }
 
@@ -83,7 +82,6 @@ function ProfileCard() {
         <p className="text-xs text-ink-3">
           Elles servent à calculer la charge de chaque séance à partir de votre fréquence cardiaque.
         </p>
-        {message && <Alert kind={message.kind}>{message.text}</Alert>}
         <Button type="submit">Enregistrer</Button>
       </form>
     </Card>
@@ -96,18 +94,17 @@ function APIKeyCard() {
   const [revealed, setRevealed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
-  const [message, setMessage] = useState<Message>(null);
 
   async function generate() {
     setConfirmRegenerate(false);
     setBusy(true);
-    setMessage(null);
+    toast.clear();
     try {
       setUser(await accountsApi.regenerateApiKey());
       setRevealed(true);
-      setMessage({ kind: "success", text: "Nouvelle API key générée." });
+      toast.success("Nouvelle API key générée.");
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -146,7 +143,6 @@ function APIKeyCard() {
               </Button>
             </>
           )}
-          {message && <Alert kind={message.kind}>{message.text}</Alert>}
         </div>
         <ConfirmDialog
           open={confirmRegenerate}
@@ -169,21 +165,21 @@ function GarminCard() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<Message>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const refresh = useCallback(() => accountsApi.garminStatus().then(setStatus), []);
 
   useEffect(() => {
-    refresh().catch((e) => setMessage({ kind: "error", text: errorMessage(e) }));
+    refresh().catch((e) => setLoadError(errorMessage(e)));
   }, [refresh]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
-    setMessage(null);
+    toast.clear();
     try {
       await action();
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -199,10 +195,7 @@ function GarminCard() {
         setStep("mfa");
       } else {
         await refresh();
-        setMessage({
-          kind: "success",
-          text: "Compte Garmin connecté. Lancez une synchro depuis Activités.",
-        });
+        toast.success("Compte Garmin connecté. Lancez une synchro depuis Activités.");
       }
     });
   };
@@ -214,10 +207,7 @@ function GarminCard() {
       setCode("");
       setStep("credentials");
       await refresh();
-      setMessage({
-        kind: "success",
-        text: "Compte Garmin connecté. Lancez une synchro depuis Activités.",
-      });
+      toast.success("Compte Garmin connecté. Lancez une synchro depuis Activités.");
     });
   };
 
@@ -227,6 +217,7 @@ function GarminCard() {
       await refresh();
     });
 
+  if (loadError) return <Alert>{loadError}</Alert>;
   return (
     <Card title="Garmin Connect">
       {status === null ? (
@@ -300,32 +291,23 @@ function GarminCard() {
           </Button>
         </form>
       )}
-      {message && (
-        <div className="mt-3">
-          <Alert kind={message.kind}>{message.text}</Alert>
-        </div>
-      )}
     </Card>
   );
 }
 
 function DataCard() {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<Message>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function deleteActivities() {
     setConfirmDelete(false);
     setBusy(true);
-    setMessage(null);
+    toast.clear();
     try {
       const { deleted } = await accountsApi.deleteActivities();
-      setMessage({
-        kind: "success",
-        text: `${deleted} activité(s) supprimée(s) de l'application.`,
-      });
+      toast.success(`${deleted} activité(s) supprimée(s) de l'application.`);
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -341,7 +323,6 @@ function DataCard() {
         <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
           <StableLabel labels={["Supprimer mes activités", "Suppression…"]} shown={busy ? 1 : 0} />
         </Button>
-        {message && <Alert kind={message.kind}>{message.text}</Alert>}
       </div>
       <ConfirmDialog
         open={confirmDelete}
@@ -366,22 +347,19 @@ function DataCard() {
 function PasswordCard() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
-  const [message, setMessage] = useState<Message>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    toast.clear();
     try {
       await accountsApi.changePassword(current, next);
       setCurrent("");
       setNext("");
-      setMessage({
-        kind: "success",
-        text: "Mot de passe modifié. Reconnectez-vous…",
-      });
+      toast.success("Mot de passe modifié. Reconnectez-vous…");
       // Le changement ferme toutes les sessions, celle-ci comprise : le prochain appel renvoie vers la connexion.
       setTimeout(() => accountsApi.me().catch(() => {}), 1500);
     } catch (e) {
-      setMessage({ kind: "error", text: errorMessage(e) });
+      toast.error(errorMessage(e));
     }
   }
 
@@ -406,7 +384,6 @@ function PasswordCard() {
           hint="10 caractères minimum. Vous devrez vous reconnecter."
           required
         />
-        {message && <Alert kind={message.kind}>{message.text}</Alert>}
         <Button type="submit">Changer le mot de passe</Button>
       </form>
     </Card>
