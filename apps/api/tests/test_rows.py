@@ -7,18 +7,19 @@ import pytest
 from conftest import add_activity
 
 from coach import rows
-from coach.repositories import activities, plans
+from coach.repositories import activities, plans, users
 
 # Types qui décrivent une table entière, lus avec `SELECT *`.
-TABLES = {"plans": rows.PlanRow, "activities": rows.ActivityRow}
+TABLES = {"plans": rows.PlanRow, "activities": rows.ActivityRow, "users": rows.UserRow}
 # Colonnes `0`/`1` que le repository convertit en `bool`.
-BOOLEANS = {("activities", "hidden")}
+BOOLEANS = {("activities", "hidden"), ("users", "is_admin")}
 # Types d'une requête à colonnes choisies : comparés à une vraie ligne.
 QUERIES = {
     rows.PlanSummaryRow: lambda conn, user_id: plans.summaries(conn, user_id)[0],
     rows.ActivityFileRow: lambda conn, user_id: activities.sharing_a_file(conn, user_id)[0],
     rows.FirstActivityRow: lambda conn, user_id: activities.first_by_sport(conn, user_id, hidden=False)[0],
     rows.EffortRow: lambda conn, user_id: activities.efforts(conn, user_id, hidden=False)[0],
+    rows.UserSummaryRow: lambda conn, user_id: users.summaries(conn)[0],
 }
 
 SQL_TYPES = {"INTEGER": int, "REAL": float, "TEXT": str, "BLOB": bytes}
@@ -55,3 +56,4 @@ def test_booleans_are_converted(conn, alice):
     read = [activities.get(conn, alice["id"], "a"), *activities.find(conn, alice["id"]),
             *activities.without_efforts(conn, alice["id"], version=1)]
     assert [row["hidden"] for row in read] == [False] * 3 and all(type(row["hidden"]) is bool for row in read)
+    assert alice["is_admin"] is False

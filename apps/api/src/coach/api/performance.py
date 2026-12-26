@@ -7,11 +7,12 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from coach import efforts, service
 from coach.api.deps import Conn, Context, Ctx, User
 from coach.db import connect
+from coach.rows import UserRow
 
 router = APIRouter()
 
 
-def scanning(user: dict, conn, ctx: Context, background: BackgroundTasks) -> dict | None:
+def scanning(user: UserRow, conn, ctx: Context, background: BackgroundTasks) -> dict | None:
     """Analyse des meilleurs efforts en cours, ou lancée s'il reste des courses à analyser (tâche de fond :
     tout un historique prend plusieurs minutes sur le NAS). None quand tout est à jour."""
     current = ctx.effort_scans.get(user["id"])

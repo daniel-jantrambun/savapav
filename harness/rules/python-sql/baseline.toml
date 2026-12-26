@@ -2,7 +2,5 @@
 # Après avoir déplacé du SQL : harness/rules/python-sql/check.sh --tighten
 
 [sql_calls]
-"auth.py" = 17
 "cli.py" = 3
 "ingest/garmin.py" = 7
-"service.py" = 2
