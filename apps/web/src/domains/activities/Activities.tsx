@@ -9,6 +9,7 @@ import {
   ConfirmDialog,
   errorMessage,
   Spinner,
+  StableLabel,
 } from "../../shared/ui";
 import { accountsApi, type GarminStatus } from "../accounts";
 import { PerformanceCard } from "../performance";
@@ -45,6 +46,10 @@ function freshness(tsb: number) {
   if (tsb >= -30) return { label: "En charge", icon: "▲", className: "text-warning" };
   return { label: "Fatigue élevée", icon: "■", className: "text-critical" };
 }
+
+const SYNC_LABELS = ["Synchroniser Garmin", "Synchro…"];
+const MORE_LABELS = ["Afficher plus d'activités", "Chargement…"];
+const IMPORT_LABELS = ["Importer un fichier", "Import…"];
 
 export function ActivitiesPage() {
   const [activities, setActivities] = useState<Activity[] | null>(null);
@@ -219,7 +224,7 @@ export function ActivitiesPage() {
           {garmin?.connected ? (
             <>
               <Button onClick={sync} disabled={busy !== null || fullSync?.running || importJob?.running}>
-                {busy === "sync" ? "Synchro…" : "Synchroniser Garmin"}
+                <StableLabel labels={SYNC_LABELS} shown={busy === "sync" ? 1 : 0} />
               </Button>
               <Button
                 variant="secondary"
@@ -235,7 +240,7 @@ export function ActivitiesPage() {
             </Link>
           )}
           <label className={`${buttonClass("secondary")} cursor-pointer`}>
-            {busy === "import" || importJob?.running ? "Import…" : "Importer un fichier"}
+            <StableLabel labels={IMPORT_LABELS} shown={busy === "import" || importJob?.running ? 1 : 0} />
             <input
               type="file"
               accept=".fit,.zip"
@@ -301,7 +306,7 @@ export function ActivitiesPage() {
             {hasMore && (
               <div className="mt-4 flex justify-center">
                 <Button variant="secondary" onClick={loadMore} disabled={loadingMore}>
-                  {loadingMore ? "Chargement…" : "Afficher plus d'activités"}
+                  <StableLabel labels={MORE_LABELS} shown={loadingMore ? 1 : 0} />
                 </Button>
               </div>
             )}

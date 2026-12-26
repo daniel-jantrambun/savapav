@@ -2,9 +2,9 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { km, minutes } from "../../shared/format";
 import { type Axis, SPORT_ORDER, SPORTS, type Sport } from "../../shared/sports";
-import { Alert, Button, buttonClass, Card, errorMessage, Spinner } from "../../shared/ui";
+import { Alert, Button, buttonClass, Card, errorMessage, Spinner, StableLabel } from "../../shared/ui";
 import { type Analysis, type Focus, planApi, type SportProfile } from "./api";
-import { AXIS_LABELS } from "./format";
+import { axisLabel } from "./format";
 
 const AXIS_HINTS: Record<Axis, string> = {
   maintien: "Garder le niveau actuel, sans augmenter la charge.",
@@ -158,7 +158,7 @@ export function NewBlockPage() {
                           : "border-border bg-surface text-ink"
                       }`}
                     >
-                      {option ? AXIS_LABELS[option] : "Pas au programme"}
+                      {axisLabel(option)}
                     </button>
                   ))}
                 </div>
@@ -201,7 +201,7 @@ export function NewBlockPage() {
           {error && <Alert>{error}</Alert>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy || chosen.length === 0}>
-              {busy ? "Calcul…" : "Générer mon bloc de 4 semaines"}
+              <StableLabel labels={["Générer mon bloc de 4 semaines", "Calcul…"]} shown={busy ? 1 : 0} />
             </Button>
             <Link to="/" className={buttonClass("secondary")}>
               Annuler

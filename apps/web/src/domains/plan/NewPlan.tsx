@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { dayLabel, duration, pace, parseTime, raceTime, todayIso } from "../../shared/format";
-import { Alert, Button, buttonClass, Card, errorMessage, Field } from "../../shared/ui";
+import { Alert, Button, buttonClass, Card, errorMessage, Field, StableLabel } from "../../shared/ui";
 import { type GoalCheck, performanceApi } from "../performance";
 import { planApi } from "./api";
 
@@ -130,7 +130,7 @@ export function NewPlanPage() {
         {error && <Alert>{error}</Alert>}
         <div className="flex gap-2">
           <Button type="submit" disabled={busy}>
-            {busy ? "Calcul…" : "Générer le plan"}
+            <StableLabel labels={["Générer le plan", "Calcul…"]} shown={busy ? 1 : 0} />
           </Button>
           <Link to="/plans/nouveau" className={buttonClass("secondary")}>
             Annuler
@@ -180,7 +180,11 @@ function GoalNote({
         {Math.round(check.gain * 100)} % de progression possible d'ici la course.
       </p>
       {check.verdict !== "realistic" && (
-        <Button variant="secondary" onClick={() => onUse(check.reachable_s)}>
+        <Button
+          variant="secondary"
+          className="min-w-36 tabular-nums"
+          onClick={() => onUse(check.reachable_s)}
+        >
           Viser {reachable}
         </Button>
       )}

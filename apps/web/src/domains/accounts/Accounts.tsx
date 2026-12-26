@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card, errorMessage, Field, Spinner } from "../../shared/ui";
+import { Alert, Button, Card, errorMessage, Field, Spinner, StableLabel } from "../../shared/ui";
 import { type Account, accountsApi } from "./api";
 import { useUser } from "./auth";
 
@@ -159,7 +159,7 @@ function AccountRow({
                 )
               }
             >
-              {busy ? "Suppression…" : "Supprimer définitivement"}
+              <StableLabel labels={["Supprimer définitivement", "Suppression…"]} shown={busy ? 1 : 0} />
             </Button>
             <Button variant="secondary" onClick={() => setMode("idle")} disabled={busy}>
               Annuler
@@ -246,7 +246,7 @@ function NewAccountCard({
           Administrateur (peut gérer les comptes)
         </label>
         <Button type="submit" disabled={busy}>
-          {busy ? "Création…" : "Créer le compte"}
+          <StableLabel labels={["Créer le compte", "Création…"]} shown={busy ? 1 : 0} />
         </Button>
       </form>
     </Card>

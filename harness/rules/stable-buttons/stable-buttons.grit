@@ -1,0 +1,11 @@
+language js(typescript, jsx)
+
+// Un bouton (ou un lien / label stylé par buttonClass) dont le contenu dépend d'une condition change de taille.
+JsxElement(opening_element=$opening) as $button where {
+  $opening <: or { r"(?s)\s*<(?:Button|button)\b.*", r"(?s).*\bbuttonClass\(.*" },
+  // Pleine largeur : la taille ne dépend pas du contenu.
+  $opening <: not r"(?s).*\bw-full\b.*",
+  $button <: contains JsxExpressionChild(expression=$content),
+  $content <: contains or { JsConditionalExpression(), JsLogicalExpression() },
+  register_diagnostic(span=$content, message="Ce contenu change la taille du bouton. Utiliser <StableLabel> (shared/ui.tsx) : il réserve la place du libellé le plus long.", severity="error")
+}
