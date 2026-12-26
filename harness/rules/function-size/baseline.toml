@@ -90,12 +90,6 @@ name = "ActivityList"
 lines = 55
 
 [[function]]
-file = "apps/web/src/domains/activities/Graphs.tsx"
-name = "GraphsPage"
-lines = 246
-complexity = 47
-
-[[function]]
 file = "apps/web/src/domains/activities/LoadChart.tsx"
 name = "LoadChart"
 lines = 173
