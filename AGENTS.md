@@ -48,6 +48,7 @@ cd apps/web && npx vitest run src/shared/format.test.ts -t "parseTime"   # un se
 | Besoin | Fichier |
 |---|---|
 | Règles du dépôt vérifiées automatiquement | [harness/README.md](harness/README.md) |
+| Étapes d'une PR, d'un plan, d'un découpage | [.claude/skills/](.claude/skills/) (skills de Claude Code, lisibles par tous) |
 | Organisation du code, couches, flux | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Pourquoi un choix a été fait | [docs/decisions/](docs/decisions/) (ADR, index dans le README) |
 | Règles d'une fonctionnalité | [docs/product/](docs/product/) |
