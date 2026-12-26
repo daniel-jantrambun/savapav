@@ -10,8 +10,8 @@ corriger le harnais ([harness/](harness/README.md), docs, tests), pas seulement 
 ## Commandes
 
 **Avant toute modification** : créer un worktree avec `harness/worktree.sh <branche>` et y travailler (Claude Code :
-`EnterWorktree` avec son `path`). Après le merge : `harness/worktree-close.sh <branche>`. Le dépôt principal reste sur
-`main`, intact ([worktree](harness/rules/worktree/README.md)).
+`EnterWorktree` avec son `path`). Après le merge : `harness/worktree-close.sh <branche>` (Claude Code : skill
+`/worktree-close`). Le dépôt principal reste sur `main`, intact ([worktree](harness/rules/worktree/README.md)).
 
 Backend dans `apps/api/`, front dans `apps/web/`. Depuis la racine (sinon `data/` n'est pas trouvé) :
 

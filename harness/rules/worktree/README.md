@@ -20,7 +20,8 @@ harness/worktree-close.sh feat/ma-tache                 # après le merge, depui
 - `data/` et `.env` ne sont pas copiés : l'application lancée depuis un worktree démarre sur une base vide.
 - `worktree-close.sh` supprime le worktree et sa branche, met `main` à jour et y réinstalle les dépendances
   (`uv sync --locked`, `npm ci`). Il refuse si la branche n'est pas mergée ou si le worktree contient des modifications.
-  Claude Code : sortir d'abord avec `ExitWorktree` (`action: keep`).
+  Claude Code : la skill [`/worktree-close`](../../../.claude/skills/worktree-close/SKILL.md) sort la session du worktree,
+  puis lance le script.
 - La fermeture efface aussi les fichiers ignorés, dont le `data/` du worktree.
 - `npm ci` recrée `node_modules` : relancer ensuite le `npm run dev` du dépôt principal s'il tournait.
 
