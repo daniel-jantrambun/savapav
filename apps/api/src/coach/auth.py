@@ -138,6 +138,10 @@ def user_for_id(conn: Connection, user_id: int) -> UserRow | None:
     return users.get(conn, user_id)
 
 
+def user_for_username(conn: Connection, username: str) -> UserRow | None:
+    return users.by_username(conn, username)
+
+
 def user_for_api_key(conn: Connection, api_key: str) -> UserRow | None:
     return users.by_api_key(conn, api_key) if api_key else None
 

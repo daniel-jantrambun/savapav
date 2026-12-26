@@ -16,10 +16,6 @@
 - `user_id` manquant : l'ajouter à la clause `WHERE`. Une table sans `user_id` se filtre par une jointure (voir
   `plans.texts`). Pour une fonction qui concerne vraiment tous les comptes : `exceptions.toml`, avec la raison.
 
-**Baseline** : `baseline.toml` compte les appels restant à déplacer, par module. Elle ne peut que rétrécir :
-`harness/rules/python-sql/check.sh --tighten` après un déplacement. Elle disparaîtra à la fin du
-[plan](../../../docs/plans/active/2026-12-26-repositories.md).
-
 **Limite** : la règle voit que `user_id` est utilisé, pas que le SQL filtre bien. Les tests d'isolation le vérifient.
 
 **Lancement** : `harness/check.sh python-sql`. Tests : `python -m unittest` dans ce dossier (Python 3.12 ou plus).

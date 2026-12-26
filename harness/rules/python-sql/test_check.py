@@ -19,22 +19,22 @@ class PythonSqlTest(unittest.TestCase):
             return check.check(source, set(exceptions))
 
     def assert_repository_problem(self, code, expected, name="plans.py"):
-        problems, _ = self.run_check({f"repositories/{name}": code})
+        problems = self.run_check({f"repositories/{name}": code})
         self.assertEqual(len(problems), 1, problems)
         self.assertIn(expected, problems[0])
 
     def test_sql_in_allowed_places(self):
         files = {"repositories/plans.py": GET, "db.py": "conn.execute('PRAGMA x')", "migrations/1.py": "c.execute('x')"}
-        self.assertEqual(self.run_check(files), ([], {}))
+        self.assertEqual(self.run_check(files), [])
 
     def test_sql_elsewhere(self):
         for call in ("execute", "executemany", "executescript"):
-            _, misplaced = self.run_check({"service.py": f"def f(conn):\n    conn.{call}('x')\n"})
-            self.assertEqual(misplaced, {"service.py": [2]})
-            self.assertIn("lignes 2", check.compare(misplaced, {})[0])
+            problems = self.run_check({"service.py": f"def f(conn):\n    conn.{call}('x')\n"})
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn("service.py:2 : SQL hors de coach/repositories/", problems[0])
 
     def test_commit_is_allowed_outside_repositories(self):
-        self.assertEqual(self.run_check({"service.py": "def f(conn):\n    conn.commit()\n"}), ([], {}))
+        self.assertEqual(self.run_check({"service.py": "def f(conn):\n    conn.commit()\n"}), [])
 
     def test_transaction_in_repository(self):
         for line in ("conn.commit()", "conn.rollback()"):
@@ -48,17 +48,9 @@ class PythonSqlTest(unittest.TestCase):
 
     def test_user_id_exceptions(self):
         code = "def user_ids(conn):\n    return conn.execute('x')\n"
-        self.assertEqual(self.run_check({"repositories/users.py": code})[0], [])
-        self.assertEqual(self.run_check({"repositories/garmin.py": code}, ["garmin.user_ids"])[0], [])
-        self.assertEqual(len(self.run_check({"repositories/garmin.py": code}, ["plans.user_ids"])[0]), 1)
-
-    def test_baseline_only_shrinks(self):
-        misplaced = {"a.py": [1, 2], "b.py": [1]}
-        self.assertEqual(check.compare(misplaced, {"a.py": 2, "b.py": 1}), [])
-        self.assertEqual(len(check.compare(misplaced, {"a.py": 3, "b.py": 1})), 1)  # à abaisser
-        self.assertEqual(check.tighten(misplaced, {"a.py": 5, "c.py": 1}), {"a.py": 2})
-        self.assertEqual(len(check.grown({"a.py": 2}, {"a.py": 3, "b.py": 1})), 2)
-        self.assertEqual(check.load(check.dump({"a.py": 2})), {"a.py": 2})
+        self.assertEqual(self.run_check({"repositories/users.py": code}), [])
+        self.assertEqual(self.run_check({"repositories/garmin.py": code}, ["garmin.user_ids"]), [])
+        self.assertEqual(len(self.run_check({"repositories/garmin.py": code}, ["plans.user_ids"])), 1)
 
 
 if __name__ == "__main__":

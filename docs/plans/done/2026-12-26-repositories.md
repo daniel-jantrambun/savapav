@@ -1,7 +1,6 @@
 # Le SQL dans `repositories/`, avec des lignes typées
 
-- **Statut** : en cours. Étape 1 : faite (PR n°24). Étape 2 : faite (PR n°25). Étape 3 : faite (PR n°26).
-  Étape 4 : faite.
+- **Statut** : terminé le 2026-12-26 (PR n°24 à 27, et celle qui déplace ce plan).
 - **Décision** : [ADR 0024](../../decisions/0024-sql-dans-repositories.md)
 - **Objectif** : tout le SQL du backend dans `coach/repositories/`, typé et vérifié, sans changer le comportement de
   l'API ni de la CLI (sauf la correction de l'étape 3).
@@ -130,6 +129,9 @@ fonction n'est pas couverte, puis déplacement sans changer le SQL.
 
 ## Décisions prises en cours de route
 
+- 2026-12-26 : `coach list-users` lit la même liste que la page d'administration (`auth.list_users`).
+- 2026-12-26 : la liste des comptes à synchroniser passe par `ingest/garmin.connected_users`, car la CLI n'importe pas de
+  repository.
 - 2026-12-26 : le verrou du premier admin est `db.exclusive_transaction(conn)`, qui valide ou annule en sortant. Le test
   des deux créations simultanées manquait : il est écrit, et échoue si l'on retire `BEGIN IMMEDIATE`.
 - 2026-12-26 : la mise à jour du profil est une requête fixe (`COALESCE`), sans nom de colonne assemblé à l'exécution.

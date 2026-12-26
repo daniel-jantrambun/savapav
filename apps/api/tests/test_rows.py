@@ -7,7 +7,7 @@ import pytest
 from conftest import add_activity
 
 from coach import rows
-from coach.repositories import activities, plans, users
+from coach.repositories import activities, garmin, plans, users
 
 # Types qui décrivent une table entière, lus avec `SELECT *`.
 TABLES = {"plans": rows.PlanRow, "activities": rows.ActivityRow, "users": rows.UserRow}
@@ -20,6 +20,7 @@ QUERIES = {
     rows.FirstActivityRow: lambda conn, user_id: activities.first_by_sport(conn, user_id, hidden=False)[0],
     rows.EffortRow: lambda conn, user_id: activities.efforts(conn, user_id, hidden=False)[0],
     rows.UserSummaryRow: lambda conn, user_id: users.summaries(conn)[0],
+    rows.GarminStatusRow: lambda conn, user_id: garmin.status(conn, user_id),
 }
 
 SQL_TYPES = {"INTEGER": int, "REAL": float, "TEXT": str, "BLOB": bytes}
@@ -42,6 +43,7 @@ def test_table_row(conn, table):
 @pytest.mark.parametrize("row_type", QUERIES)
 def test_query_row(conn, alice, row_type):
     plans.insert(conn, alice["id"], "{}", "{}")
+    garmin.save_tokens(conn, alice["id"], b"x")
     for id_ in ("a", "b"):
         add_activity(conn, alice, id_, file_path="/fit/x.fit")
     activities.replace_efforts(conn, alice["id"], "a", {5000.0: {"duration_s": 1500.0, "avg_hr": 160}}, version=1)

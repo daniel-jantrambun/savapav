@@ -39,4 +39,4 @@ Le besoin de départ : un équivalent de Kysely (TypeScript), qui modélise la b
 - Moins sûr que Kysely : mypy vérifie l'usage des lignes, pas le SQL lui-même. Des tests comparent donc `rows.py` au
   schéma réel, et chaque fonction d'un repository est exécutée par au moins un test.
 - Une nouvelle colonne se déclare à deux endroits : la migration et `rows.py`. Le test échoue en cas d'oubli.
-- Mise en place progressive : [plan](../plans/active/2026-12-26-repositories.md).
+- Mise en place : [plan](../plans/done/2026-12-26-repositories.md).
