@@ -13,5 +13,7 @@
 - Où ranger un fichier : [web-structure](../../harness/rules/web-structure/README.md).
 - Un bouton garde sa taille quand son texte change : `StableLabel`
   ([stable-buttons](../../harness/rules/stable-buttons/README.md)).
+- Résultat d'une action : `toast` ; état de la page : `Alert`
+  ([action-toasts](../../harness/rules/action-toasts/README.md)).
 - Les tâches longues (import, synchro, rédaction LLM) affichent une progression en interrogeant leur endpoint de
   statut.

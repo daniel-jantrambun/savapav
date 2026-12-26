@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { dayLabel, duration, km, minutes, pace, swimPace, todayIso } from "../../shared/format";
 import { Markdown } from "../../shared/Markdown";
 import { SPORT_ORDER, SPORTS, type Sport } from "../../shared/sports";
+import { toast } from "../../shared/toast";
 import { Alert, Button, buttonClass, Card, errorMessage, Spinner, StableLabel } from "../../shared/ui";
 import {
   type BlockPlan,
@@ -29,6 +30,12 @@ function planLabel(p: PlanSummary): string {
     return `Bloc ${p.goal.block} · dès le ${dayLabel(p.goal.start, { day: "numeric", month: "short", year: "numeric" })}`;
   }
   return `${distanceLabel(p.goal.distance_km)} · ${dayLabel(p.goal.race_date, { day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+function narrationSummary(narrated: number): string {
+  if (!narrated)
+    return "Le LLM local peut expliquer chaque séance en quelques phrases. Les chiffres du plan ne changent pas.";
+  return `${narrated} semaine${narrated > 1 ? "s" : ""} rédigée${narrated > 1 ? "s" : ""} par le LLM local. Les chiffres restent ceux du plan.`;
 }
 
 const NARRATE_LABELS = ["Rédiger le plan", "Réécrire", "Rédaction…"];
@@ -93,11 +100,12 @@ export function PlanPage() {
 
   async function narrate() {
     if (!plan) return;
+    toast.clear();
     try {
       await planApi.narrate(plan.id);
       reload();
     } catch (e) {
-      setError(errorMessage(e));
+      toast.error(errorMessage(e));
     }
   }
 
@@ -105,6 +113,7 @@ export function PlanPage() {
     if (!plan || !plans) return;
     const name = planLabel(plans.find((p) => p.id === plan.id) ?? { ...plan, goal: plan.goal });
     if (!window.confirm(`Supprimer le plan « ${name} » et ses textes rédigés ? C'est définitif.`)) return;
+    toast.clear();
     try {
       await planApi.deletePlan(plan.id);
       // On revient au plan le plus récent restant (ou à l'écran « Pas encore de plan »).
@@ -112,7 +121,7 @@ export function PlanPage() {
       setPlan(null);
       navigate("/", { replace: true });
     } catch (e) {
-      setError(errorMessage(e));
+      toast.error(errorMessage(e));
     }
   }
 
@@ -144,7 +153,7 @@ export function PlanPage() {
       </div>
 
       {plan.mode === "multisport" ? (
-        <BlockHeader key={plan.id} plan={plan} today={today} onError={setError} />
+        <BlockHeader key={plan.id} plan={plan} today={today} />
       ) : (
         <RaceHeader plan={plan} today={today} />
       )}
@@ -164,11 +173,7 @@ export function PlanPage() {
         ) : plan.narrate_error ? (
           <Alert>{plan.narrate_error}</Alert>
         ) : (
-          <p className="text-sm text-ink-2">
-            {narrated
-              ? `${narrated} semaine${narrated > 1 ? "s" : ""} rédigée${narrated > 1 ? "s" : ""} par le LLM local. Les chiffres restent ceux du plan.`
-              : "Le LLM local peut expliquer chaque séance en quelques phrases. Les chiffres du plan ne changent pas."}
-          </p>
+          <p className="text-sm text-ink-2">{narrationSummary(narrated)}</p>
         )}
       </Card>
 
@@ -278,15 +283,7 @@ const PACE_SOURCES = {
   defaut: "valeurs par défaut, faute de sorties récentes",
 };
 
-function BlockHeader({
-  plan,
-  today,
-  onError,
-}: {
-  plan: BlockPlan;
-  today: string;
-  onError: (e: string) => void;
-}) {
+function BlockHeader({ plan, today }: { plan: BlockPlan; today: string }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const sports = SPORT_ORDER.filter((s) => plan.goal.focus[s]);
@@ -296,6 +293,7 @@ function BlockHeader({
 
   async function nextBlock() {
     setBusy(true);
+    toast.clear();
     try {
       const next = await planApi.createBlock({
         focus: plan.goal.focus,
@@ -303,7 +301,7 @@ function BlockHeader({
       });
       navigate(`/plans/${next.id}`);
     } catch (e) {
-      onError(errorMessage(e));
+      toast.error(errorMessage(e));
       setBusy(false);
     }
   }

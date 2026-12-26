@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { Toaster, toast } from "../../shared/toast";
 import { ActivityDetailPage } from "./ActivityDetail";
 import { type ActivityDetail, activitiesApi } from "./api";
 
@@ -55,6 +56,7 @@ class FixedWidthObserver {
 
 beforeEach(() => vi.stubGlobal("ResizeObserver", FixedWidthObserver));
 afterEach(() => {
+  act(toast.clear);
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -67,6 +69,7 @@ async function show(changes: Partial<ActivityDetail> = {}) {
       <Routes>
         <Route path="/activites/:activityId" element={<ActivityDetailPage />} />
       </Routes>
+      <Toaster />
     </MemoryRouter>,
   );
   await screen.findByRole("heading", { level: 1 });
@@ -147,7 +150,7 @@ test("multisport : liens vers les autres disciplines", async () => {
   expect(nav.getByText(/Course/).getAttribute("aria-current")).toBe("page");
 });
 
-test("cacher l'activité : enregistré, ou erreur affichée sans cocher la case", async () => {
+test("cacher l'activité : enregistré, ou erreur dans un toast sans cocher la case", async () => {
   const save = vi
     .spyOn(activitiesApi, "setActivityHidden")
     .mockRejectedValueOnce(new Error("Serveur injoignable"));
