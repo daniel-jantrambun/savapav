@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -271,6 +271,7 @@ test("supprimer : demande confirmation, puis affiche le plan restant", async () 
   expect(planApi.deletePlan).not.toHaveBeenCalled();
   expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/« Bloc 3 · dès le .*21 déc. 2026 »/));
 
+  vi.mocked(planApi.plans).mockResolvedValue(summaries.filter((p) => p.id !== 2));
   await userEvent.click(button("Supprimer ce plan"));
   expect(planApi.deletePlan).toHaveBeenCalledWith(2);
   expect(await screen.findByText(/^Semi-marathon en/)).toBeTruthy();
@@ -295,4 +296,20 @@ test("bloc suivant : mêmes choix, puis ouvre le nouveau plan", async () => {
   await userEvent.click(button(/Recalculer dès lundi/));
   expect(planApi.createBlock).toHaveBeenLastCalledWith({ focus: block().goal.focus, sessions_per_week: 6 });
   expect(await screen.findByText(/^Semi-marathon en/)).toBeTruthy();
+});
+
+test("bloc suivant : la liste contient le nouveau bloc et le montre comme choisi", async () => {
+  const next = block({ id: 3, goal: { ...block().goal, block: 4, start: "2026-12-28" }, number: 4 });
+  vi.mocked(planApi.createBlock).mockImplementation(async () => {
+    vi.mocked(planApi.plans).mockResolvedValue([next, ...summaries]);
+    vi.mocked(planApi.plan).mockResolvedValue(next);
+    return next;
+  });
+  show();
+  await screen.findByText("Bloc 3 · 2 semaines");
+  await userEvent.click(button(/Recalculer dès lundi/));
+  await screen.findByText("Bloc 4 · 2 semaines");
+  const picker = screen.getByLabelText<HTMLSelectElement>("Choisir un plan");
+  await waitFor(() => expect(picker.options).toHaveLength(3));
+  expect(picker.selectedOptions[0].textContent).toMatch(/^Bloc 4/);
 });
