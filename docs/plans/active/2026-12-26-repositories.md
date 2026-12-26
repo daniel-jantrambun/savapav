@@ -1,6 +1,6 @@
 # Le SQL dans `repositories/`, avec des lignes typées
 
-- **Statut** : en cours. Étape 1 : faite.
+- **Statut** : en cours. Étape 1 : faite (PR n°24). Étape 2 : faite.
 - **Décision** : [ADR 0024](../../decisions/0024-sql-dans-repositories.md)
 - **Objectif** : tout le SQL du backend dans `coach/repositories/`, typé et vérifié, sans changer le comportement de
   l'API ni de la CLI (sauf la correction de l'étape 3).
@@ -130,6 +130,9 @@ fonction n'est pas couverte, puis déplacement sans changer le SQL.
 
 ## Décisions prises en cours de route
 
+- 2026-12-26 : `plan_texts` est lu et écrit à travers `plans`, pour filtrer par utilisateur. Si le plan est supprimé
+  pendant la rédaction, elle s'arrête avec une `KeyError` (avant : une erreur de clé étrangère).
+- 2026-12-26 : `python-layers` interdit aussi à `api/` et `cli.py` d'importer un repository.
 - 2026-12-26 : mypy plutôt que pyright, car il s'installe avec uv sans dépendre de Node.
 - 2026-12-26 : mypy a sa propre étape, car ses 35 erreurs touchent 18 fichiers.
 - 2026-12-26 : la configuration de mypy est dans `harness/rules/python-types/`, comme celle d'import-linter.

@@ -1,6 +1,7 @@
 """Ce que les routes partagent : contexte de l'application, connexion à la base, utilisateur connecté."""
 
 from dataclasses import dataclass, field
+from sqlite3 import Connection
 from typing import Annotated
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response
@@ -53,7 +54,7 @@ def db(ctx: Ctx):
         conn.close()
 
 
-Conn = Annotated[object, Depends(db)]
+Conn = Annotated[Connection, Depends(db)]
 
 # auto_error=False : l'en-tête est facultatif, la session par cookie reste possible.
 # Déclaré via HTTPBearer pour que /api/docs propose le bouton « Authorize ».

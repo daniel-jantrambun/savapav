@@ -14,7 +14,8 @@ layers = [
     "coach.auth | coach.ingest | coach.efforts | coach.performance | coach.llm | coach.planner | coach.multisport",
     "coach.activity | coach.load",
     "coach.sports",
-    "coach.db | coach.config | coach.telemetry",
+    "coach.repositories",
+    "coach.db | coach.config | coach.rows | coach.telemetry",
 ]
 
 [[tool.importlinter.contracts]]
@@ -27,10 +28,17 @@ source_modules = [
     "coach.sports",
     "coach.performance",
 ]
-forbidden_modules = ["coach.db", "coach.config", "sqlite3", "fastapi", "httpx", "yoyo"]
+forbidden_modules = ["coach.db", "coach.repositories", "coach.config", "sqlite3", "fastapi", "httpx", "yoyo"]
 
 [[tool.importlinter.contracts]]
 name = "Le LLM ne touche pas aux chiffres (ADR 0003) : llm.py reçoit une semaine et renvoie du texte, sans base ni planificateur."
 type = "forbidden"
 source_modules = ["coach.llm"]
-forbidden_modules = ["coach.db", "coach.planner", "coach.multisport", "sqlite3"]
+forbidden_modules = ["coach.db", "coach.repositories", "coach.planner", "coach.multisport", "sqlite3"]
+
+[[tool.importlinter.contracts]]
+name = "api/ et cli.py ne lisent pas la base eux-mêmes (ADR 0024). Appeler service.py plutôt qu'un repository."
+type = "forbidden"
+source_modules = ["coach.api", "coach.cli"]
+forbidden_modules = ["coach.repositories"]
+allow_indirect_imports = true

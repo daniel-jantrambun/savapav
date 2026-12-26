@@ -6,6 +6,7 @@ import secrets
 import string
 from dataclasses import asdict
 from datetime import date, timedelta
+from sqlite3 import Connection
 
 from opentelemetry import trace
 
@@ -16,6 +17,7 @@ from coach.llm import narrate_week
 from coach.load import daily_loads, fitness_series, recent_weekly_km
 from coach.multisport import Preferences, build_block, validate_block
 from coach.planner import Goal, build_plan, validate_plan
+from coach.repositories import plans
 from coach.sports import analyze, category, category_stats, stats_start, weeks_since
 from coach.telemetry import tracer
 
@@ -184,19 +186,20 @@ def regenerate_api_key(conn, user_id: int) -> str:
     return api_key
 
 
-def create_plan(conn, user_id: int, goal: Goal, today: date) -> tuple[int, dict]:
+def _save_plan(conn: Connection, user_id: int, goal: dict, plan: dict) -> int:
+    plan_id = plans.insert(conn, user_id, json.dumps(goal, default=str), json.dumps(plan))
+    conn.commit()
+    return plan_id
+
+
+def create_plan(conn: Connection, user_id: int, goal: Goal, today: date) -> tuple[int, dict]:
     current = recent_weekly_km(activities(conn, user_id), goal.sport, today)
     plan = build_plan(goal, current, start=today)
     errors = validate_plan(plan)
     if errors:
         raise InvalidPlan("; ".join(errors))
     plan_dict = json.loads(json.dumps(plan.to_dict(), default=str))
-    cur = conn.execute(
-        "INSERT INTO plans (user_id, goal_json, plan_json) VALUES (?, ?, ?)",
-        (user_id, json.dumps(asdict(goal), default=str), json.dumps(plan_dict)),
-    )
-    conn.commit()
-    return cur.lastrowid, plan_dict
+    return _save_plan(conn, user_id, asdict(goal), plan_dict), plan_dict
 
 
 def analysis(conn, user: dict, today: date) -> dict:
@@ -204,52 +207,37 @@ def analysis(conn, user: dict, today: date) -> dict:
     return analyze(activities(conn, user["id"]), today, user["hr_rest"], user["hr_max"])
 
 
-def create_block(conn, user: dict, prefs: Preferences, today: date) -> tuple[int, dict]:
+def create_block(conn: Connection, user: dict, prefs: Preferences, today: date) -> tuple[int, dict]:
     """Bloc multisport de 4 semaines, recalculé à partir des activités réelles à chaque nouveau bloc."""
     # Numéro à la suite du dernier bloc (pas du nombre de blocs : un bloc peut avoir été supprimé).
-    previous = conn.execute(
-        "SELECT MAX(json_extract(goal_json, '$.block')) FROM plans WHERE user_id = ?"
-        " AND json_extract(goal_json, '$.mode') = 'multisport'",
-        (user["id"],),
-    ).fetchone()[0] or 0
+    previous = plans.last_block_number(conn, user["id"])
     block = build_block(prefs, analysis(conn, user, today), today, number=previous + 1)
     errors = validate_block(block)
     if errors:
         raise InvalidPlan("; ".join(errors))
     plan_dict = json.loads(json.dumps(block.to_dict(), default=str))
     goal = {"mode": "multisport", **asdict(prefs), "block": block.number, "start": str(block.weeks[0].start)}
-    cur = conn.execute(
-        "INSERT INTO plans (user_id, goal_json, plan_json) VALUES (?, ?, ?)",
-        (user["id"], json.dumps(goal), json.dumps(plan_dict)),
-    )
-    conn.commit()
-    return cur.lastrowid, plan_dict
+    return _save_plan(conn, user["id"], goal, plan_dict), plan_dict
 
 
-def list_plans(conn, user_id: int) -> list[dict]:
-    rows = conn.execute(
-        "SELECT id, created_at, goal_json FROM plans WHERE user_id = ? ORDER BY id DESC", (user_id,)
-    )
+def list_plans(conn: Connection, user_id: int) -> list[dict]:
     # Les plans antérieurs au multisport n'ont pas de mode : ce sont des plans course.
     return [{"id": r["id"], "created_at": r["created_at"], "goal": {"mode": "race", **json.loads(r["goal_json"])}}
-            for r in rows]
+            for r in plans.summaries(conn, user_id)]
 
 
-def delete_plan(conn, user_id: int, plan_id: int) -> bool:
+def delete_plan(conn: Connection, user_id: int, plan_id: int) -> bool:
     """Supprime un plan et ses textes rédigés (cascade). False si le plan n'existe pas pour cet utilisateur."""
-    deleted = conn.execute("DELETE FROM plans WHERE id = ? AND user_id = ?", (plan_id, user_id)).rowcount
+    deleted = plans.delete(conn, user_id, plan_id)
     conn.commit()
-    return deleted > 0
+    return deleted
 
 
-def get_plan(conn, user_id: int, plan_id: int) -> dict | None:
-    row = conn.execute("SELECT * FROM plans WHERE id = ? AND user_id = ?", (plan_id, user_id)).fetchone()
+def get_plan(conn: Connection, user_id: int, plan_id: int) -> dict | None:
+    row = plans.get(conn, user_id, plan_id)
     if row is None:
         return None
-    texts = {
-        r["week"]: r["text"]
-        for r in conn.execute("SELECT week, text FROM plan_texts WHERE plan_id = ?", (plan_id,))
-    }
+    texts = plans.texts(conn, user_id, plan_id)
     plan = {"mode": "race", **json.loads(row["plan_json"])}
     plan["goal"] = {"mode": plan["mode"], **json.loads(row["goal_json"])}
     for week in plan["weeks"]:
@@ -258,7 +246,8 @@ def get_plan(conn, user_id: int, plan_id: int) -> dict | None:
 
 
 @tracer.start_as_current_span("plan.narrate")
-def narrate_plan(conn, settings: Settings, user_id: int, plan_id: int, weeks: list[int] | None = None) -> int:
+def narrate_plan(conn: Connection, settings: Settings, user_id: int, plan_id: int,
+                 weeks: list[int] | None = None) -> int:
     """Fait rédiger les semaines demandées (toutes par défaut). Renvoie le nombre de semaines rédigées."""
     span = trace.get_current_span()
     span.set_attributes({"user.id": user_id, "plan.id": plan_id})
@@ -271,10 +260,8 @@ def narrate_plan(conn, settings: Settings, user_id: int, plan_id: int, weeks: li
             continue
         text = narrate_week(week, settings.llm_base_url, settings.llm_model, settings.llm_timeout_s,
                             multisport=plan["mode"] == "multisport")
-        conn.execute(
-            "INSERT OR REPLACE INTO plan_texts (plan_id, week, text, model) VALUES (?, ?, ?, ?)",
-            (plan_id, week["index"], text, settings.llm_model),
-        )
+        if not plans.save_text(conn, user_id, plan_id, week["index"], text, settings.llm_model):
+            raise KeyError(plan_id)  # supprimé pendant la rédaction
         conn.commit()
         done += 1
     span.set_attribute("plan.weeks_narrated", done)
