@@ -14,6 +14,8 @@ import fitdecode
 from opentelemetry import trace
 
 from coach.activity import FitUnavailable, _session_window, parse_fit_streams, read_location
+from coach.repositories import activities
+from coach.rows import ActivityRow, EffortRow
 from coach.sports import RUN, category
 from coach.telemetry import tracer
 
@@ -101,11 +103,12 @@ def best_efforts(records: list[dict], distances: Iterable[float] = EFFORT_DISTAN
     return result
 
 
-def is_scannable(activity: dict) -> bool:
-    return (category(activity["sport"], activity.get("sub_sport")) == RUN
-            and (activity.get("sub_sport") or "") not in INDOOR_SUB_SPORTS
-            and bool(activity.get("file_path")) and (activity.get("distance_m") or 0) >= EFFORT_DISTANCES_M[0]
-            and activity["distance_m"] / activity["duration_s"] <= MAX_AVG_SPEED_M_S)
+def is_scannable(activity: ActivityRow) -> bool:
+    distance_m = activity["distance_m"] or 0
+    return (category(activity["sport"], activity["sub_sport"]) == RUN
+            and (activity["sub_sport"] or "") not in INDOOR_SUB_SPORTS
+            and bool(activity["file_path"]) and distance_m >= EFFORT_DISTANCES_M[0]
+            and distance_m / activity["duration_s"] <= MAX_AVG_SPEED_M_S)
 
 
 def archive_reader() -> Callable[[str], bytes]:
@@ -132,43 +135,33 @@ def archive_reader() -> Callable[[str], bytes]:
     return read
 
 
-def scan_activity(conn, user_id: int, activity: dict, read: Callable[[str], bytes] = read_location) -> int:
+def scan_activity(conn, user_id: int, activity: ActivityRow, read: Callable[[str], bytes] = read_location) -> int:
     """Calcule et enregistre les meilleurs efforts d'une course. Renvoie leur nombre (0 si FIT illisible, ou si ce
     n'est pas une course mesurable : ses éventuels efforts d'une version précédente sont alors effacés)."""
     efforts: dict[float, dict] = {}
     try:
-        if not is_scannable(activity):
+        location = activity["file_path"]
+        if location is None or not is_scannable(activity):
             raise FitUnavailable("pas une course mesurable")
-        parsed = parse_fit_streams(read(activity["file_path"]))
+        parsed = parse_fit_streams(read(location))
         _, records, _ = _session_window(parsed, activity["start_time"])
         efforts = best_efforts(records)
     except (FitUnavailable, fitdecode.FitError):
         pass
-    conn.execute("DELETE FROM best_efforts WHERE user_id = ? AND activity_id = ?", (user_id, activity["id"]))
-    conn.executemany(
-        "INSERT INTO best_efforts (user_id, activity_id, distance_m, duration_s, avg_hr) VALUES (?, ?, ?, ?, ?)",
-        [(user_id, activity["id"], d, e["duration_s"], e["avg_hr"]) for d, e in efforts.items()],
-    )
-    conn.execute("UPDATE activities SET efforts_version = ? WHERE user_id = ? AND id = ?",
-                 (EFFORTS_VERSION, user_id, activity["id"]))
+    activities.replace_efforts(conn, user_id, activity["id"], efforts, EFFORTS_VERSION)
     return len(efforts)
 
 
-def pending(conn, user_id: int) -> list[dict]:
+def pending(conn, user_id: int) -> list[ActivityRow]:
     """Activités dont les meilleurs efforts restent à calculer (nouvelles, ou calculées par une version antérieure).
     Les autres sports en font partie : vite marqués, sans lire de FIT."""
     # Triées par fichier : les activités d'une même archive se suivent (voir archive_reader).
-    rows = conn.execute(
-        "SELECT * FROM activities WHERE user_id = ? AND (efforts_version IS NULL OR efforts_version < ?)"
-        " ORDER BY file_path",
-        (user_id, EFFORTS_VERSION),
-    )
-    return [dict(r) for r in rows]
+    return activities.without_efforts(conn, user_id, EFFORTS_VERSION)
 
 
 def reset(conn, user_id: int) -> None:
     """Toutes les activités seront analysées de nouveau (les efforts actuels restent affichés d'ici là)."""
-    conn.execute("UPDATE activities SET efforts_version = NULL WHERE user_id = ?", (user_id,))
+    activities.forget_efforts_version(conn, user_id)
     conn.commit()
 
 
@@ -188,13 +181,7 @@ def scan_pending(conn, user_id: int, progress: ScanProgress | None = None) -> in
     return len(todo)
 
 
-def efforts(conn, user_id: int, hidden: bool = False) -> list[dict]:
+def efforts(conn, user_id: int, hidden: bool = False) -> list[EffortRow]:
     """Tous les meilleurs efforts de l'utilisateur, du plus ancien au plus récent (activités cachées exclues
     sauf `hidden` : une activité cachée est souvent une erreur de GPS)."""
-    rows = conn.execute(
-        "SELECT e.activity_id, e.distance_m, e.duration_s, e.avg_hr, a.start_time FROM best_efforts e"
-        " JOIN activities a ON a.user_id = e.user_id AND a.id = e.activity_id"
-        f" WHERE e.user_id = ?{'' if hidden else ' AND a.hidden = 0'} ORDER BY a.start_time, e.distance_m",
-        (user_id,),
-    )
-    return [dict(r) for r in rows]
+    return activities.efforts(conn, user_id, hidden)

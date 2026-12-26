@@ -77,19 +77,3 @@ def connect(db_path: Path) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA busy_timeout = 5000")
     return conn
-
-
-ACTIVITY_COLUMNS = (
-    "user_id", "id", "source", "sport", "sub_sport", "start_time", "duration_s", "distance_m",
-    "elevation_gain_m", "avg_hr", "max_hr", "avg_power", "file_path",
-)
-
-
-def upsert_activity(conn: sqlite3.Connection, activity: dict) -> None:
-    cols = ", ".join(ACTIVITY_COLUMNS)
-    params = ", ".join(f":{c}" for c in ACTIVITY_COLUMNS)
-    updates = ", ".join(f"{c} = excluded.{c}" for c in ACTIVITY_COLUMNS if c not in ("user_id", "id"))
-    row = {c: activity.get(c) for c in ACTIVITY_COLUMNS}
-    conn.execute(
-        f"INSERT INTO activities ({cols}) VALUES ({params}) ON CONFLICT (user_id, id) DO UPDATE SET {updates}", row
-    )

@@ -4,7 +4,5 @@
 [sql_calls]
 "auth.py" = 17
 "cli.py" = 3
-"efforts.py" = 6
-"ingest/fit_files.py" = 1
 "ingest/garmin.py" = 7
-"service.py" = 9
+"service.py" = 2

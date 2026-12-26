@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta
 from functools import cache
 
 from coach.load import daily_loads, fitness_series
+from coach.rows import ActivityRow, EffortRow
 from coach.sports import RUN, category
 
 RIEGEL = 1.06
@@ -63,7 +64,7 @@ class Effort:
         return equivalent(self.duration_s, self.distance_m)
 
 
-def to_efforts(rows: list[dict]) -> list[Effort]:
+def to_efforts(rows: list[EffortRow]) -> list[Effort]:
     return [Effort(r["activity_id"], _day(r["start_time"]), r["distance_m"], r["duration_s"], r["avg_hr"])
             for r in rows]
 
@@ -99,7 +100,7 @@ def hard_efforts(efforts: list[Effort], hr_rest: int, hr_max: int) -> list[Effor
 class History:
     """Activités et charge, pour calculer les variables du modèle à une date donnée (passé strict)."""
 
-    def __init__(self, activities: list[dict], hr_rest: int, hr_max: int, today: date):
+    def __init__(self, activities: list[ActivityRow], hr_rest: int, hr_max: int, today: date):
         self.hr_rest = hr_rest
         self.runs = sorted(
             ((_day(a["start_time"]), a) for a in activities if category(a["sport"], a.get("sub_sport")) == RUN),
@@ -108,7 +109,7 @@ class History:
         self.load = {p.day: p for p in fitness_series(daily_loads(activities, hr_rest, hr_max),
                                                       until=today + timedelta(days=1))}
 
-    def _runs_between(self, start: date, end: date) -> list[dict]:
+    def _runs_between(self, start: date, end: date) -> list[ActivityRow]:
         return [a for d, a in self.runs if start <= d < end]
 
     def features(self, when: date, efforts: list[Effort], distance_m: float) -> list[float] | None:
@@ -194,7 +195,8 @@ def _mean_error(pairs: list[tuple[float, float]]) -> float:
 class Predictor:
     """Choisit la méthode (simple ou XGBoost) d'après l'historique, puis prédit à n'importe quelle date."""
 
-    def __init__(self, activities: list[dict], effort_rows: list[dict], hr_rest: int, hr_max: int, today: date):
+    def __init__(self, activities: list[ActivityRow], effort_rows: list[EffortRow], hr_rest: int, hr_max: int,
+                 today: date):
         self.efforts = to_efforts(effort_rows)
         self.history = History(activities, hr_rest, hr_max, today)
         targets = hard_efforts(self.efforts, hr_rest, hr_max)
@@ -275,7 +277,7 @@ class Predictor:
         return points
 
 
-def records(effort_rows: list[dict], today: date) -> list[dict]:
+def records(effort_rows: list[EffortRow], today: date) -> list[dict]:
     """Par distance, le record absolu et le meilleur temps des 12 derniers mois."""
     result = []
     efforts = to_efforts(effort_rows)

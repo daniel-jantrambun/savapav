@@ -22,3 +22,50 @@ class PlanSummaryRow(TypedDict):
     id: int
     created_at: str
     goal_json: str
+
+
+class ActivityRow(TypedDict):
+    """Table `activities`."""
+
+    user_id: int
+    id: str
+    source: str
+    sport: str
+    start_time: str
+    duration_s: float
+    distance_m: float | None
+    elevation_gain_m: float | None
+    avg_hr: float | None
+    max_hr: float | None
+    avg_power: float | None
+    file_path: str | None
+    sub_sport: str | None
+    hidden: bool
+    efforts_version: int | None
+
+
+class ActivityFileRow(TypedDict):
+    """Une activité d'un fichier qui en contient plusieurs (triathlon…)."""
+
+    id: str
+    file_path: str
+    sport: str
+    sub_sport: str | None
+
+
+class FirstActivityRow(TypedDict):
+    """Départ de la première activité d'un sport."""
+
+    sport: str
+    sub_sport: str | None
+    first_start: str
+
+
+class EffortRow(TypedDict):
+    """Un meilleur effort, avec le départ de son activité."""
+
+    activity_id: str
+    distance_m: float
+    duration_s: float
+    avg_hr: int | None
+    start_time: str

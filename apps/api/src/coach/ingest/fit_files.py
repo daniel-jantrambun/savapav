@@ -15,6 +15,7 @@ from pathlib import Path
 import fitdecode
 from opentelemetry import trace
 
+from coach.repositories import activities
 from coach.telemetry import tracer
 
 COMMIT_EVERY = 100  # fichiers : un gros export ne verrouille pas la base pendant tout l'import
@@ -117,16 +118,9 @@ def import_directory(conn, user_id: int, root: Path, only_new: bool = False,
 
     `only_new` : ne relit pas les fichiers dont une activité est déjà en base (synchro Garmin : sans ça,
     chaque synchro relirait tout l'historique)."""
-    from coach.db import upsert_activity
-
     known: frozenset[str] = frozenset()
     if only_new:
-        known = frozenset(
-            row[0].split("!")[0]
-            for row in conn.execute(
-                "SELECT file_path FROM activities WHERE user_id = ? AND file_path IS NOT NULL", (user_id,)
-            )
-        )
+        known = frozenset(path.split("!")[0] for path in activities.file_paths(conn, user_id))
     progress = progress or ImportProgress()
     imported = skipped = 0
     for location, payload in iter_fit_payloads(root, known):
@@ -146,10 +140,9 @@ def import_directory(conn, user_id: int, root: Path, only_new: bool = False,
         base_id = "fit:" + hashlib.sha1(payload).hexdigest()[:16]
         for index, activity in sessions:
             activity["id"] = base_id if index == 0 else f"{base_id}:{index}"
-            activity["user_id"] = user_id
             activity["source"] = "fit"
             activity["file_path"] = location
-            upsert_activity(conn, activity)
+            activities.upsert(conn, user_id, activity)
             imported += 1
         progress.imported = imported
     conn.commit()
