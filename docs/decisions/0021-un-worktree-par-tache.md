@@ -15,7 +15,8 @@ avancer en même temps, et un changement de branche touchait les fichiers ouvert
 - Le dépôt principal reste sur `main`, sans modification. Les humains peuvent y modifier `docs/decisions/` et
   `docs/product/` (ADR 0014).
 - Chaque worktree a ses dépendances (`.venv`, `node_modules`) et ses données (`data/`), sans copie de `.env`.
-- Le worktree est supprimé après le merge.
+- Le worktree est supprimé après le merge par `harness/worktree-close.sh <branche>`, qui met aussi à jour le dépôt
+  principal et ses dépendances.
 
 ## Conséquences
 
