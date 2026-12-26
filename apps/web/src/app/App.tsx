@@ -1,16 +1,9 @@
-import { Navigate, NavLink, Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { AccountsPage, LoginPage, ProfilePage, SetupPage, useAuth } from "../domains/accounts";
 import { ActivitiesPage, ActivityDetailPage, GraphsPage } from "../domains/activities";
 import { NewBlockPage, NewPlanPage, PlanPage } from "../domains/plan";
 import { Spinner } from "../shared/ui";
-
-const NAV = [
-  { to: "/", label: "Mon plan", icon: "📅", admin: false },
-  { to: "/activites", label: "Activités", icon: "📈", admin: false },
-  { to: "/graphes", label: "Graphes", icon: "📊", admin: false },
-  { to: "/comptes", label: "Comptes", icon: "👥", admin: true },
-  { to: "/profil", label: "Profil", icon: "👤", admin: false },
-];
+import { Header, navItems, TabBar } from "./Navigation";
 
 export function App() {
   const { user, loading, needsSetup } = useAuth();
@@ -24,31 +17,11 @@ export function App() {
   }
   if (!user) return needsSetup ? <SetupPage /> : <LoginPage />;
 
-  const nav = NAV.filter((item) => !item.admin || user.is_admin);
+  const nav = navItems(user.is_admin);
 
   return (
     <div className="min-h-dvh pb-20 sm:pb-0">
-      <header className="sticky top-0 z-10 border-b border-border bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <span className="font-semibold">🏃 Savapav</span>
-          <nav className="hidden gap-1 sm:flex">
-            {nav.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/"}
-                className={({ isActive }) =>
-                  `rounded-lg px-3 py-1.5 text-sm ${isActive ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:text-ink"}`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-          <span className="text-sm text-ink-3 sm:hidden">{user.display_name}</span>
-        </div>
-      </header>
-
+      <Header items={nav} name={user.display_name} />
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-4 sm:py-6">
         <Routes>
           <Route path="/" element={<PlanPage />} />
@@ -64,28 +37,7 @@ export function App() {
         </Routes>
       </main>
 
-      {/* Barre d'onglets en bas sur téléphone */}
-      <nav
-        className={`fixed inset-x-0 bottom-0 z-10 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden ${
-          nav.length === 5 ? "grid-cols-5" : "grid-cols-4"
-        }`}
-      >
-        {nav.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === "/"}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 py-2 text-xs ${isActive ? "font-medium text-accent" : "text-ink-3"}`
-            }
-          >
-            <span aria-hidden className="text-lg leading-none">
-              {item.icon}
-            </span>
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      <TabBar items={nav} />
     </div>
   );
 }
