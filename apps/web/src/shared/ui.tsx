@@ -46,6 +46,26 @@ export function Button({ variant = "primary", className = "", ...props }: Button
   return <button type="button" className={`${buttonClass(variant)} ${className}`} {...props} />;
 }
 
+/**
+ * Libellé de bouton qui change (« Enregistrer » → « Envoi… ») sans changer la taille du bouton : tous les libellés
+ * sont superposés, un seul est visible, et le plus long fixe la largeur. `shown` : indice du libellé affiché.
+ */
+export function StableLabel({ labels, shown }: { labels: string[]; shown: number }) {
+  return (
+    <span className="grid text-center">
+      {labels.map((label, i) => (
+        <span
+          key={label}
+          aria-hidden={i !== shown}
+          className={`col-start-1 row-start-1 ${i === shown ? "" : "invisible"}`}
+        >
+          {label}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function Field({
   label,
   hint,

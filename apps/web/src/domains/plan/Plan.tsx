@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { dayLabel, duration, km, minutes, pace, swimPace, todayIso } from "../../shared/format";
 import { Markdown } from "../../shared/Markdown";
 import { SPORT_ORDER, SPORTS, type Sport } from "../../shared/sports";
-import { Alert, Button, buttonClass, Card, errorMessage, Spinner } from "../../shared/ui";
+import { Alert, Button, buttonClass, Card, errorMessage, Spinner, StableLabel } from "../../shared/ui";
 import {
   type BlockPlan,
   type BlockSession,
@@ -30,6 +30,9 @@ function planLabel(p: PlanSummary): string {
   }
   return `${distanceLabel(p.goal.distance_km)} · ${dayLabel(p.goal.race_date, { day: "numeric", month: "short", year: "numeric" })}`;
 }
+
+const NARRATE_LABELS = ["Rédiger le plan", "Réécrire", "Rédaction…"];
+const NEXT_BLOCK_LABELS = ["Recalculer dès lundi", "Préparer le bloc suivant", "Calcul…"];
 
 export function PlanPage() {
   const { planId } = useParams();
@@ -150,7 +153,7 @@ export function PlanPage() {
         title="Le mot du coach"
         action={
           <Button variant="secondary" onClick={narrate} disabled={plan.narrating}>
-            {plan.narrating ? "Rédaction…" : narrated ? "Réécrire" : "Rédiger le plan"}
+            <StableLabel labels={NARRATE_LABELS} shown={plan.narrating ? 2 : narrated ? 1 : 0} />
           </Button>
         }
       >
@@ -345,7 +348,7 @@ function BlockHeader({
       <Warnings warnings={plan.warnings} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button variant={lastWeekStarted ? "primary" : "secondary"} onClick={nextBlock} disabled={busy}>
-          {busy ? "Calcul…" : lastWeekStarted ? "Préparer le bloc suivant" : "Recalculer dès lundi"}
+          <StableLabel labels={NEXT_BLOCK_LABELS} shown={busy ? 2 : lastWeekStarted ? 1 : 0} />
         </Button>
         <p className="text-xs text-ink-3">
           Recalculé à partir de ce que vous aurez réellement fait, avec les mêmes choix.

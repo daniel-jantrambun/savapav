@@ -1,5 +1,14 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card, ConfirmDialog, errorMessage, Field, Spinner } from "../../shared/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  errorMessage,
+  Field,
+  Spinner,
+  StableLabel,
+} from "../../shared/ui";
 import { accountsApi, type GarminStatus } from "./api";
 import { useAuth, useUser } from "./auth";
 
@@ -112,7 +121,7 @@ function APIKeyCard() {
             <>
               <p className="text-sm text-ink-2">Aucune API key pour ce compte.</p>
               <Button onClick={generate} disabled={busy}>
-                {busy ? "Génération…" : "Générer une API key"}
+                <StableLabel labels={["Générer une API key", "Génération…"]} shown={busy ? 1 : 0} />
               </Button>
             </>
           ) : (
@@ -129,11 +138,11 @@ function APIKeyCard() {
                   />
                 </div>
                 <Button variant="secondary" onClick={() => setRevealed((r) => !r)} aria-pressed={revealed}>
-                  {revealed ? "Cacher" : "Révéler"}
+                  <StableLabel labels={["Révéler", "Cacher"]} shown={revealed ? 1 : 0} />
                 </Button>
               </div>
               <Button variant="secondary" onClick={() => setConfirmRegenerate(true)} disabled={busy}>
-                {busy ? "Génération…" : "Générer une nouvelle clé"}
+                <StableLabel labels={["Générer une nouvelle clé", "Génération…"]} shown={busy ? 1 : 0} />
               </Button>
             </>
           )}
@@ -257,7 +266,7 @@ function GarminCard() {
           />
           <div className="flex gap-2">
             <Button type="submit" disabled={busy}>
-              {busy ? "Vérification…" : "Valider"}
+              <StableLabel labels={["Valider", "Vérification…"]} shown={busy ? 1 : 0} />
             </Button>
             <Button variant="secondary" onClick={() => setStep("credentials")} disabled={busy}>
               Annuler
@@ -287,7 +296,7 @@ function GarminCard() {
             required
           />
           <Button type="submit" disabled={busy}>
-            {busy ? "Connexion à Garmin…" : "Connecter mon compte"}
+            <StableLabel labels={["Connecter mon compte", "Connexion à Garmin…"]} shown={busy ? 1 : 0} />
           </Button>
         </form>
       )}
@@ -330,7 +339,7 @@ function DataCard() {
           fichiers.
         </p>
         <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
-          {busy ? "Suppression…" : "Supprimer mes activités"}
+          <StableLabel labels={["Supprimer mes activités", "Suppression…"]} shown={busy ? 1 : 0} />
         </Button>
         {message && <Alert kind={message.kind}>{message.text}</Alert>}
       </div>

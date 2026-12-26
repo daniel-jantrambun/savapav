@@ -26,6 +26,11 @@ export const AXIS_LABELS: Record<Axis, string> = {
   force: "Force",
 };
 
+/** Axe d'amélioration choisi pour un sport, ou son absence du programme. */
+export function axisLabel(axis: Axis | null | undefined): string {
+  return axis ? AXIS_LABELS[axis] : "Pas au programme";
+}
+
 export const BLOCK_KIND_LABELS: Record<BlockSession["kind"], string> = {
   easy: "Endurance facile",
   long: "Sortie longue",
