@@ -230,11 +230,11 @@ Sauvegarder `data/coach.sqlite` (Hyper Backup) et `COACH_SECRET_KEY` séparémen
 
 ### Observabilité
 
-L'app envoie ses traces et ses logs en OpenTelemetry (OTLP/HTTP) au Collector du projet Container Manager
-`monitoring` ([synology-monitoring](https://github.com/daniel-jantrambun/synology-monitoring)), qui les écrit dans
-Tempo et Loki, affichés par Grafana. Le service `app` est branché sur le réseau Docker externe `monitoring`
-(`OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318`, dans [compose.yaml](compose.yaml)). Le déploiement crée
-ce réseau s'il manque. Si le Collector est arrêté, l'app fonctionne normalement et perd seulement la télémétrie.
+Facultatif : l'app envoie ses traces et ses logs en OpenTelemetry (OTLP/HTTP) à un Collector, à installer séparément.
+Les exemples ci-dessous supposent qu'il les écrit dans Tempo et Loki, affichés par Grafana. Par défaut, l'app le cherche
+à l'adresse `http://otel-collector:4318`, sur le réseau Docker externe `monitoring` ([compose.yaml](compose.yaml)) : y
+brancher le Collector sous ce nom, ou donner une autre adresse dans `OTEL_EXPORTER_OTLP_ENDPOINT`. Le déploiement crée
+ce réseau s'il manque. Sans Collector, l'app fonctionne normalement et perd seulement la télémétrie.
 
 - **Traces** (`service.name=savapav`, `project=savapav`) : une par requête API (`/api/health` exclu), avec les
   tâches de fond dans la même trace que la requête qui les lance. Spans métier : `plan.narrate` et `llm.week`
@@ -244,8 +244,8 @@ ce réseau s'il manque. Si le Collector est arrêté, l'app fonctionne normaleme
 - **Métriques** : rien à faire dans l'app. Tempo tire des traces le débit, les erreurs et la latence par span
   (`traces_spanmetrics_*{service="savapav"}` dans Prometheus).
 - **Logs** : les logs Python partent en OTLP avec le `trace_id` du span en cours (lien log → trace dans Grafana).
-  Les deux conteneurs écrivent aussi en `json-file`, lu par le Collector : logs d'uvicorn et d'Ollama compris.
-  Les logs Python y sont donc en double : filtrer sur `service_name="savapav"` pour ne garder que la version OTLP.
+  Les deux conteneurs écrivent aussi en `json-file`, que le Collector peut lire : logs d'uvicorn et d'Ollama compris.
+  Les logs Python sont alors en double : filtrer sur `service_name="savapav"` pour ne garder que la version OTLP.
 
 Dans Grafana, **Explore** :
 - Tempo : `{resource.service.name="savapav"}` (ou `{name="llm.week"}` pour les rédactions) ;

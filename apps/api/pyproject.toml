@@ -16,7 +16,7 @@ dependencies = [
     # Sous macOS, XGBoost a besoin d'OpenMP : brew install libomp (sans lui, l'app garde la méthode simple).
     "xgboost-cpu>=3.0; sys_platform == 'linux'",
     "xgboost>=3.0; sys_platform != 'linux'",
-    # Traces et logs vers le Collector du NAS (coach/telemetry.py), inactifs sans OTEL_EXPORTER_OTLP_ENDPOINT.
+    # Traces et logs vers un Collector (coach/telemetry.py), inactifs sans OTEL_EXPORTER_OTLP_ENDPOINT.
     # OTLP/HTTP plutôt que gRPC : pas de grpcio (lourd) dans l'image.
     # 1.46 a déplacé les modules de logs : le code suit les nouveaux emplacements (tests/test_telemetry.py le vérifie).
     "opentelemetry-sdk>=1.46",
