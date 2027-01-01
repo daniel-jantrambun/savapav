@@ -9,7 +9,7 @@ Quelques utilisateurs (famille), quelques milliers de lignes, très peu d'écrit
 
 ## Décision
 
-Un fichier SQLite (sur le volume NVMe si possible), en WAL avec `busy_timeout`. Deux conteneurs (app + LLM) au
+Un fichier SQLite (sur un volume SSD si possible), en WAL avec `busy_timeout`. Deux conteneurs (app + LLM) au
 lieu de trois.
 
 ## Conséquences

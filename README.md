@@ -20,7 +20,7 @@
 [![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black)](apps/api/pyproject.toml)
 [![Biome](https://img.shields.io/badge/Biome-60A5FA?logo=biome&logoColor=white)](apps/web/package.json)
 
-Planificateur d'entraînement personnel, hébergé sur le Synology DS720+ :
+Planificateur d'entraînement personnel, à héberger soi-même sur un NAS Synology :
 
 ```
 Garmin (export FIT / Garmin Connect) ─▶ SQLite ─▶ charge d'entraînement (CTL/ATL/TSB)
@@ -35,9 +35,9 @@ Garmin (export FIT / Garmin Connect) ─▶ SQLite ─▶ charge d'entraînement
 
 Pas de chat : l'outil génère un plan, le LLM ne fait que le rédiger. Coût : ~0 €/an (électricité).
 
-Multi-utilisateurs (famille), accessible uniquement via le réseau local ou le WireGuard du NAS : l'app n'est pas
-exposée sur Internet (le nom de domaine optionnel, voir [Web Station](#portail-web-station),
-pointe lui aussi vers le NAS en local ou dans le WireGuard).
+Multi-utilisateurs (famille). L'accès se choisit à l'installation : réseau local, VPN, ou Internet par un nom de domaine
+en HTTPS (voir [Web Station](#portail-web-station)). Dans ce dernier cas, les données ne sont protégées que par les
+comptes de l'app : choisir des mots de passe longs et uniques ([ADR 0025](docs/decisions/0025-acces-internet.md)).
 
 Origine : conversation Le Chat « Utilisation de données sportives pour modèles d'AI » (oct. 2026),
 découpée en décisions dans [docs/decisions/](docs/decisions/) (architecture : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
@@ -121,20 +121,20 @@ apps/api/.venv/bin/pytest apps/api/tests
 ```
 
 ```bash
-apps/api/.venv/bin/coach add-user benjamin --name Benjamin --admin   # ou via l'écran de premier lancement
+apps/api/.venv/bin/coach add-user alice --name Alice --admin   # ou via l'écran de premier lancement
 # Importer l'export complet Garmin ("Exporter vos données", le .zip tel quel)
-apps/api/.venv/bin/coach import-fit --user benjamin ~/Downloads/garmin-export
+apps/api/.venv/bin/coach import-fit --user alice ~/Downloads/garmin-export
 # Ce que vous faites, sport par sport, puis un bloc multisport de 4 semaines (sport absent = non planifié)
-apps/api/.venv/bin/coach analyze --user benjamin
-apps/api/.venv/bin/coach block --user benjamin --sessions 8 --run vitesse --bike endurance --swim technique --gym force
+apps/api/.venv/bin/coach analyze --user alice
+apps/api/.venv/bin/coach block --user alice --sessions 8 --run vitesse --bike endurance --swim technique --gym force
 # Temps estimés (5 km → marathon), méthode retenue et son erreur mesurée, records
-apps/api/.venv/bin/coach performance --user benjamin
+apps/api/.venv/bin/coach performance --user alice
 # Après mise à jour : relire les FIT déjà stockés (sous-sport, sessions vélo/course des fichiers multisport)
-apps/api/.venv/bin/coach reimport --user benjamin
+apps/api/.venv/bin/coach reimport --user alice
 # Ou un plan vers une course : semi en 1h45, 4 sorties/semaine
-apps/api/.venv/bin/coach plan --user benjamin --distance 21.1 --target 1:45:00 --race-date 2027-02-07 --runs 4
+apps/api/.venv/bin/coach plan --user alice --distance 21.1 --target 1:45:00 --race-date 2027-02-07 --runs 4
 # Faire rédiger la 1re semaine par le LLM (Ollama local : ollama pull qwen2.5:3b)
-apps/api/.venv/bin/coach narrate --user benjamin 1 --week 0
+apps/api/.venv/bin/coach narrate --user alice 1 --week 0
 # API (docs sur http://localhost:8000/api/docs)
 apps/api/.venv/bin/uvicorn coach.api:app --reload
 ```
@@ -165,7 +165,7 @@ Ollama sur Docker Hub) et le modèle.
   `llm` est relancé s'il est déjà déployé. À lancer avant le premier déploiement, puis pour changer de version ou
   de modèle.
 
-Secrets et variables du dépôt (Settings → Secrets and variables → Actions), les mêmes que pour `cv-bd` :
+Secrets et variables du dépôt (Settings → Secrets and variables → Actions) :
 
 | Nom | Type | Contenu |
 |---|---|---|
@@ -185,19 +185,24 @@ Secrets et variables du dépôt (Settings → Secrets and variables → Actions)
    dans Container Manager. Même si les conteneurs tournent déjà, Container Manager peut afficher le projet comme
    arrêté : dans **Container Manager → Projet → savapav → Action**, cliquer sur **Construire** (*Build*) pour
    qu'il passe à l'état **En cours d'exécution**. À ne faire qu'une fois.
-4. Ouvrir l'app et créer le compte administrateur, puis les comptes de la famille (page **Comptes**).
+4. Ouvrir l'app et créer le compte administrateur, puis les comptes de la famille (page **Comptes**). À faire **avant**
+   de rendre l'app accessible depuis Internet, le cas échéant : sans aucun compte, le premier visiteur peut devenir administrateur.
 
-L'app est alors sur `http://<ip-du-nas>:8000` (ou le port `SAVAPAV_PORT`), depuis le réseau local ou le WireGuard.
+L'app est alors sur `http://<ip-du-nas>:8000` (ou le port `SAVAPAV_PORT`), depuis le réseau local ou un VPN.
+Pour l'ouvrir à Internet, configurer le portail par nom ci-dessous.
 
 ### Portail Web Station
 
-Optionnel : Web Station peut relayer l'app, toujours depuis le réseau local ou le WireGuard. Deux modes :
+Optionnel : Web Station peut relayer l'app. Deux modes, seul le second convient à un accès depuis Internet :
 
 - **Par port** (*Port-based*) : Web Station écoute sur un autre port du NAS, `8001` par exemple (pas le port de
-  l'app, déjà pris), et relaie vers elle : `http://<ip-du-nas>:8001`. Pas de certificat TLS dans ce mode.
+  l'app, déjà pris), et relaie vers elle : `http://<ip-du-nas>:8001`. Pas de certificat TLS dans ce mode :
+  réseau local ou VPN uniquement.
 - **Par nom** (*Name-based*) : Web Station répond sur les ports 80/443 pour un hostname, par exemple
-  `savapav.my-domain.com`, avec un certificat Let's Encrypt : `https://savapav.my-domain.com`. Le nom doit pointer
-  vers l'IP du NAS (enregistrement DNS ou DNS du routeur).
+  `savapav.my-domain.com`, avec un certificat Let's Encrypt : `https://savapav.my-domain.com`. Pour un
+  accès privé, le nom pointe vers l'IP locale ou VPN du NAS. Pour un accès depuis Internet, il pointe vers l'IP
+  publique du routeur, qui redirige les ports 80 et 443 vers le NAS. Ne jamais rediriger
+  `SAVAPAV_PORT` ni le port d'un portail par port : ils sont en HTTP, les mots de passe passeraient en clair.
 
 1. Ajouter le projet aux portails web, dans **Container Manager → Project → savapav** :
    1. arrêter le projet (**Stop**) ;

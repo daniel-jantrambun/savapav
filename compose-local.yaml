@@ -1,4 +1,4 @@
-# Déploiement sur le DS720+ (Container Manager) : /volume1/docker/savapav/compose.yaml
+# Déploiement sur un NAS Synology (Container Manager) : /volume1/docker/savapav/compose.yaml
 # Copié par la CI à chaque déploiement, avec l'image de l'app épinglée sur le commit.
 services:
   app:

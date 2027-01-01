@@ -31,6 +31,6 @@ def load_settings() -> Settings:
         cookie_secure=os.environ.get("COACH_COOKIE_SECURE", "false").lower() == "true",
         llm_base_url=os.environ.get("COACH_LLM_BASE_URL", "http://localhost:11434"),
         llm_model=os.environ.get("COACH_LLM_MODEL", "qwen2.5:3b"),
-        # Le J4125 n'a pas d'AVX : l'évaluation du prompt est lente, on laisse de la marge.
+        # Sur un CPU sans AVX, l'évaluation du prompt est lente, on laisse de la marge.
         llm_timeout_s=float(os.environ.get("COACH_LLM_TIMEOUT_S", "600")),
     )
