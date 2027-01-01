@@ -1,7 +1,7 @@
 """Rédaction des séances par un LLM 3B local (Ollama ou llama.cpp server, API compatible OpenAI).
 
 Le LLM reçoit une semaine du plan en JSON et renvoie du texte : il ne calcule rien et ne modifie aucun
-chiffre. On l'appelle semaine par semaine : sur le J4125 (sans AVX), l'évaluation d'un long prompt est
+chiffre. On l'appelle semaine par semaine : sur un CPU sans AVX, l'évaluation d'un long prompt est
 le vrai goulot, bien plus que la génération.
 """
 
@@ -118,7 +118,7 @@ def narrate_week(week: dict, base_url: str, model: str, timeout_s: float, multis
         response.raise_for_status()
         body = response.json()
         text = body["choices"][0]["message"]["content"].strip()
-        # Compteurs de jetons renvoyés par Ollama (API compatible OpenAI) : le prompt est le goulot sur le J4125.
+        # Compteurs de jetons renvoyés par Ollama (API compatible OpenAI) : le prompt est le goulot sur un CPU sans AVX.
         usage = body.get("usage") or {}
         span.set_attributes({"llm.response_chars": len(text),
                              **{f"llm.usage.{k}": v for k, v in usage.items() if isinstance(v, int)}})

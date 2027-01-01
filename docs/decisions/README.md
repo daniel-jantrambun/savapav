@@ -5,7 +5,7 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 
 | N° | Décision | Statut |
 |---|---|---|
-| [0001](0001-hebergement-nas-prive.md) | Hébergement sur le NAS, accès privé uniquement | acceptée |
+| [0001](0001-hebergement-nas-prive.md) | Hébergement sur le NAS, accès privé uniquement | remplacée par 0025 |
 | [0002](0002-planificateur-deterministe-sans-chat.md) | Un outil de planification, pas un chat | acceptée |
 | [0003](0003-le-llm-ne-touche-pas-aux-chiffres.md) | Le LLM ne touche jamais aux chiffres | acceptée |
 | [0004](0004-calcul-pur-separe-de-la-base.md) | Calcul pur séparé de la base | acceptée |
@@ -29,3 +29,4 @@ ADR et passer l'ancien au statut « remplacée par NNNN ». Modèle : [_modele.m
 | [0022](0022-boutons-de-taille-stable.md) | Les boutons gardent leur taille quand leur contenu change | acceptée |
 | [0023](0023-toasts-pour-les-actions.md) | Le résultat d'une action s'affiche dans un toast | acceptée |
 | [0024](0024-sql-dans-repositories.md) | Le SQL dans `repositories/`, écrit à la main, avec des lignes typées | acceptée |
+| [0025](0025-acces-internet.md) | Accès local, par VPN ou depuis Internet, au choix de l'installation | acceptée |

@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Savapav : planificateur d'entraînement personnel (famille), auto-hébergé sur un NAS Synology sans AVX, accès privé
-uniquement. Code, commentaires, messages et docs en français.
+Savapav : planificateur d'entraînement personnel (famille), auto-hébergé sur un NAS Synology, y compris
+sans AVX. Code, commentaires, messages et docs en français.
 
 Le code est écrit uniquement par les agents ([ADR 0014](docs/decisions/0014-code-ecrit-par-les-agents.md)) :
 chaque commit porte la ligne `Co-Authored-By: Claude …`, sinon la CI refuse la PR. Quand une erreur se répète,
@@ -41,7 +41,11 @@ cd apps/web && npx vitest run src/shared/format.test.ts -t "parseTime"   # un se
 8. Fonctions de 50 lignes au plus ([function-size](harness/rules/function-size/README.md)) : découper, ne pas toucher à la baseline.
 9. Front : un domaine s'importe par son `index.ts`, `shared/` n'importe aucun domaine
    ([web-structure](harness/rules/web-structure/README.md)).
-10. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava, pas d'exposition Internet.
+10. Pas de modèle LLM au-delà de 3B, pas de dépendance qui exige AVX, pas de Strava.
+11. L'app peut être exposée sur Internet ([ADR 0025](docs/decisions/0025-acces-internet.md)) : toute nouvelle route de
+    l'API exige un compte.
+12. Dépôt public : code, docs, commits et PR restent généraux. Rien sur une installation réelle (modèle du NAS, domaine,
+    adresses, mode d'accès, prénoms) ; utiliser des exemples neutres (`alice`, `savapav.my-domain.com`, `<ip-du-nas>`).
 
 ## Où chercher
 

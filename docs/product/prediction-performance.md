@@ -25,6 +25,6 @@ Décisions : [0007](../decisions/0007-charge-banister-avant-xgboost.md), [0011](
   cibles) : 3,5 % d'erreur pour la méthode simple, 3,6 % pour XGBoost → méthode simple.
 - **Vérification d'objectif** : progression jugée atteignable de 1 % par mois de préparation (8 % au plus) ;
   ambitieux en deçà, prudent si l'objectif est plus de 3 % plus lent que le temps estimé du jour.
-- **Dépendance** : `xgboost-cpu` sous Linux (~6 Mo, OpenMP inclus, sans AVX : compatible J4125) ; sous macOS,
+- **Dépendance** : `xgboost-cpu` sous Linux (~6 Mo, OpenMP inclus, compatible avec un CPU sans AVX) ; sous macOS,
   `xgboost` demande `brew install libomp`, sans quoi l'app garde la méthode simple.
 
