@@ -1,4 +1,4 @@
-"""OpenTelemetry : traces et logs envoyés en OTLP/HTTP au Collector du projet « monitoring » du NAS.
+"""OpenTelemetry : traces et logs envoyés en OTLP/HTTP à un Collector, installé séparément.
 
 Désactivé tant que OTEL_EXPORTER_OTLP_ENDPOINT n'est pas défini (dev local, tests, CI) : `tracer` reste alors le
 traceur sans effet de l'API, et les spans posés dans le code ne coûtent rien. Les autres réglages (nom du
